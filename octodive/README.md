@@ -4,7 +4,11 @@
 
 # Octodive — Claude Code eklentisi
 
-Claude'a Windows'ta **iş yaparken ekranı görme** yeteneği verir (OpenAI Skydive'a benzer fikir).
+Claude'a Windows'ta **iş yaparken ekranı görme** yeteneği verir.
+
+> **Skydive benzeri, Claude için.** Octodive; OpenAI'ın Mac için çıkardığı Skydive'daki "iş yaparken ekranı
+> canlı izleme" fikrinin Claude ve Windows için açık kaynak karşılığıdır. *Skydive-style screen-aware computer use
+> for Claude, on Windows.* Resmi bir ürün değildir; OpenAI ya da Anthropic ile bir bağı yoktur.
 
 Maskotumuz tek gözlü ahtapot: gözü ekranı izlerken kolları iş yapar. Octodive'ın yaptığı da tam bu.
 
@@ -15,7 +19,7 @@ Claude video okuyamaz; bu yüzden iş ikiye bölünür:
 
 ## Kurulum
 ```
-claude plugin marketplace add <bu klasörün üstü: octodive>
+claude plugin marketplace add mcagil057-ui/octodive
 claude plugin install octodive@hemcan
 ```
 Sonra Claude'da bir kez: `/octodive:kur` (Python ortamını `%LOCALAPPDATA%\octodive` içine kurar),
