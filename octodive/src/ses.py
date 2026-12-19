@@ -13,14 +13,14 @@ import winsound
 
 import numpy as np
 
-MODEL = os.environ.get("CANLI_GOZ_WHISPER", "small")
+MODEL = os.environ.get("OCTODIVE_WHISPER", "small")
 ORNEK = 16000  # Whisper 16 kHz mono ister
-PENCERE_SN = float(os.environ.get("CANLI_GOZ_PENCERE_SN", "10"))  # kodlayıcıya verilen en kısa pencere
+PENCERE_SN = float(os.environ.get("OCTODIVE_PENCERE_SN", "10"))  # kodlayıcıya verilen en kısa pencere
 
 _model = None
 _model_kilit = threading.Lock()
 
-# Whisper'a bağlam: canlı göz komutlarında geçen kelimeler doğru yazılsın
+# Whisper'a bağlam: Octodive komutlarında geçen kelimeler doğru yazılsın
 IPUCU = ("Not Defteri'ni aç, Hesap Makinesi, pencereyi kapat, tıkla, yaz, kaydet, "
          "Chrome, Excel, Word, dosya, klasör, ekran.")
 

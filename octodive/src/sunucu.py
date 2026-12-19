@@ -1,4 +1,4 @@
-"""Canlı göz MCP sunucusu: Claude Code'a "iş yaparken ekranı görme" yeteneği verir."""
+"""Octodive MCP sunucusu: Claude Code'a "iş yaparken ekranı görme" yeteneği verir."""
 import asyncio
 import concurrent.futures
 import json
@@ -19,7 +19,7 @@ Koordinatlar her zaman GÖRÜNTÜ koordinatıdır (resimlerdeki piksel; ekran 12
 3) Gönder/sil/satın al/paylaş gibi geri alınamaz adımlara 'onay' metni koy; kullanıcıya pencere açılır.
 Öğe adı biliniyorsa koordinat yerine oge_tikla kullan. Kullanıcı fareyi oynatır ya da Esc'e basarsa her şey durur."""
 
-sunucu = MCPServer("canli-goz", instructions=TALIMAT)
+sunucu = MCPServer("octodive", instructions=TALIMAT)
 goz = G.Goz()
 # göz ilk araç çağrısında başlar: bekleyen yedek oturum işlemciyi meşgul etmesin
 _el = None
@@ -38,7 +38,7 @@ isci = concurrent.futures.ThreadPoolExecutor(1, initializer=_isci_baslat)
 _isci_ahtapot = [None]  # el.py onay beklerken ahtapotu turuncuya çevirsin diye
 
 
-_VERI = os.environ.get("CANLI_GOZ_VERI") or os.path.join(os.environ["LOCALAPPDATA"], "canli-goz")
+_VERI = os.environ.get("OCTODIVE_VERI") or os.path.join(os.environ["LOCALAPPDATA"], "octodive")
 os.makedirs(_VERI, exist_ok=True)
 GUNLUK = os.path.join(_VERI, "arac_gunlugu.jsonl")
 

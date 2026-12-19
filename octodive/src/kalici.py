@@ -6,7 +6,7 @@
 - Yerel adres: http://127.0.0.1:8765  (POST /komut gövde = komut metni; GET /durum)
   Ses, Telegram ya da kısayol aynı adrese komut gönderebilir.
 
-Sesli komut (varsayılan açık; CANLI_GOZ_SES=0 kapatır): Sağ Ctrl'e basılı tutup konuş, bırakınca
+Sesli komut (varsayılan açık; OCTODIVE_SES=0 kapatır): Sağ Ctrl'e basılı tutup konuş, bırakınca
 komut bu oturuma gider, cevap Türkçe sesle okunur (dinle.py).
 
 Kullanım:
@@ -25,22 +25,22 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KOK = os.path.dirname(os.path.abspath(__file__))
-VERI = os.environ.get("CANLI_GOZ_VERI") or os.path.join(os.environ["LOCALAPPDATA"], "canli-goz")
+VERI = os.environ.get("OCTODIVE_VERI") or os.path.join(os.environ["LOCALAPPDATA"], "octodive")
 os.makedirs(VERI, exist_ok=True)
 PY = os.path.join(VERI, "venv", "Scripts", "python.exe")
 CLAUDE = shutil.which("claude") or "claude"
-ADRES = ("127.0.0.1", int(os.environ.get("CANLI_GOZ_PORT", "8765")))
+ADRES = ("127.0.0.1", int(os.environ.get("OCTODIVE_PORT", "8765")))
 MODEL = os.environ.get("MODEL", "claude-opus-5-5")
 DEGISIM_HER = 6  # bu kadar komuttan sonra taze oturuma geç
 
-EK_TALIMAT = """Sen kullanıcının Windows bilgisayarını canli-goz araçlarıyla kullanan bir asistansın.
+EK_TALIMAT = """Sen kullanıcının Windows bilgisayarını octodive araçlarıyla kullanan bir asistansın.
 Hızlı ol: işin tamamını mümkünse TEK `yap` çağrısında, her adıma uygun 'bekle' koyarak gönder.
 Ekranı bilmiyorsan önce bir kez ekran_durumu çağır. Gereksiz doğrulama turu yapma.
 Cevabı kısa ver: ne yaptığını tek cümleyle söyle; bir şey okuman istendiyse sonucu yaz.
 Komutlar sesle verilmiş olabilir: yazıya çevirmede küçük hatalar olabilir, anlamı çıkar.
 Cevabın sesli okunur: Markdown, liste, kod kullanma; düz ve kısa Türkçe cümle yaz."""
 
-ISINMA = "Hazırlık: ToolSearch ile canli-goz araçlarını (yap, ekran_durumu, bolge, bekle, klip) yükle. " \
+ISINMA = "Hazırlık: ToolSearch ile octodive araçlarını (yap, ekran_durumu, bolge, bekle, klip) yükle. " \
          "Başka hiçbir şey yapma; yalnızca HAZIR yaz."
 
 
@@ -49,11 +49,11 @@ class Oturum:
         self.ad = ad
         cfg = os.path.join(VERI, "_mcp_kalici.json")
         with open(cfg, "w", encoding="utf-8") as f:
-            json.dump({"mcpServers": {"canli-goz": {"command": PY, "args": [os.path.join(KOK, "sunucu.py")]}}}, f)
+            json.dump({"mcpServers": {"octodive": {"command": PY, "args": [os.path.join(KOK, "sunucu.py")]}}}, f)
         self.p = subprocess.Popen(
             [CLAUDE, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
              "--model", MODEL, "--mcp-config", cfg, "--strict-mcp-config",
-             "--allowedTools", "mcp__canli-goz", "--tools", "ToolSearch", "--permission-mode", "default",
+             "--allowedTools", "mcp__octodive", "--tools", "ToolSearch", "--permission-mode", "default",
              "--append-system-prompt", EK_TALIMAT, "--no-session-persistence"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, encoding="utf-8", cwd=os.environ.get("TEMP"))
@@ -81,7 +81,7 @@ class Oturum:
             if d.get("type") == "assistant":
                 for c in d.get("message", {}).get("content", []):
                     if c.get("type") == "tool_use":
-                        araclar.append(c.get("name", "").replace("mcp__canli-goz__", ""))
+                        araclar.append(c.get("name", "").replace("mcp__octodive__", ""))
                         ilk_arac = ilk_arac or round(t - t0, 2)
             elif d.get("type") == "result":
                 return {"sonuc": d.get("result"), "sure_sn": round(t - t0, 2), "ilk_eylem_sn": ilk_arac,
@@ -142,7 +142,7 @@ class Yonetici:
 
 def sunucu_baslat():
     t0 = time.time()
-    sesli = os.environ.get("CANLI_GOZ_SES", "1") != "0"
+    sesli = os.environ.get("OCTODIVE_SES", "1") != "0"
     if sesli:  # konuşma modeli Claude ısınırken yüklensin
         import ses
         threading.Thread(target=ses.model, daemon=True).start()

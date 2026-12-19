@@ -1,8 +1,8 @@
 ---
-description: Canlı göz için Python ortamını kurar (ilk kullanımdan önce bir kez)
+description: Octodive için Python ortamını kurar (ilk kullanımdan önce bir kez)
 ---
 
-Canlı göz eklentisinin kurulum betiğini çalıştır ve sonucu kullanıcıya bildir:
+Octodive eklentisinin kurulum betiğini çalıştır ve sonucu kullanıcıya bildir:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PLUGIN_ROOT}\scripts\kur.ps1"

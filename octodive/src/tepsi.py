@@ -2,7 +2,7 @@
 
 Simgenin köşesindeki nokta durumu gösterir: yok = boşta, yeşil = çalışıyor, turuncu = onay bekliyor.
 Menü: durum, Şimdi durdur, köşedeki ahtapotu aç/kapat, ahtapotun köşesi.
-pystray yoksa sessizce hiçbir şey yapmaz (canlı göz yine çalışır).
+pystray yoksa sessizce hiçbir şey yapmaz (Octodive yine çalışır).
 """
 import os
 import threading
@@ -48,7 +48,7 @@ class Tepsi:
         a = self.ahtapot
 
         def durum_yazisi(_):
-            return f"Canlı göz: {YAZI.get(a.durum() if not a.gizle_zamani else 'gizli', 'boşta')}"
+            return f"Octodive: {YAZI.get(a.durum() if not a.gizle_zamani else 'gizli', 'boşta')}"
 
         def durdur(_ikon, _oge):
             K.DURDUR.set()
@@ -66,7 +66,7 @@ class Tepsi:
             M("Köşedeki ahtapot", ahtapot_degistir, checked=lambda _o: not a.kapali),
             M("Ahtapotun köşesi", Menu(*[kose_ogesi(k) for k in K.KOSELER])),
         )
-        self.simge = pystray.Icon("canli-goz", simgeler["gizli"], "Canlı göz: boşta", menu)
+        self.simge = pystray.Icon("octodive", simgeler["gizli"], "Octodive: boşta", menu)
 
         def izle():
             son = None
@@ -76,7 +76,7 @@ class Tepsi:
                     d = "gizli"
                 if d != son and self.simge:
                     self.simge.icon = simgeler.get(d, simgeler["gizli"])
-                    self.simge.title = f"Canlı göz: {YAZI.get(d, 'boşta')}"
+                    self.simge.title = f"Octodive: {YAZI.get(d, 'boşta')}"
                     son = d
                 time.sleep(0.25)
 

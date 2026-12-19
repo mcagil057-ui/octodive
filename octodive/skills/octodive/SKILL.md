@@ -1,11 +1,11 @@
 ---
-name: canli-goz
-description: Windows bilgisayarda bir uygulamayı kullanarak iş yapmak gerektiğinde kullan — "Not Defteri'ni aç", "şu programda şuna tıkla", "hesap makinesinde hesapla", "ekranda ne var", "bilgisayarımda şunu yap", "pencereyi kapat", "formu doldur". canli-goz MCP araçlarıyla ekranı izleyerek, az turla ve hızlı çalışmanın kurallarını verir.
+name: octodive
+description: Windows bilgisayarda bir uygulamayı kullanarak iş yapmak gerektiğinde kullan — "Not Defteri'ni aç", "şu programda şuna tıkla", "hesap makinesinde hesapla", "ekranda ne var", "bilgisayarımda şunu yap", "pencereyi kapat", "formu doldur". octodive MCP araçlarıyla ekranı izleyerek, az turla ve hızlı çalışmanın kurallarını verir.
 ---
 
-# Canlı göz ile bilgisayar kullanma
+# Octodive ile bilgisayar kullanma
 
-canli-goz sunucusu ekranı saniyede ~10 kare izler ve son 30 saniyeyi tutar. Asıl gücü `yap` aracı:
+octodive sunucusu ekranı saniyede ~10 kare izler ve son 30 saniyeyi tutar. Asıl gücü `yap` aracı:
 adımları sen bir kerede gönderirsin, refleks programı her adımı uygularken ekranı izler, beklenen
 olur olmaz bir sonrakine geçer, beklenmedik bir şey olursa durur. Her tur yaklaşık 2 sn sürdüğü için
 **tur sayısı = süre**. Ölçümlerde en hızlı yol 2 turdu: bir `yap` + cevap.

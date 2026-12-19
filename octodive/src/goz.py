@@ -1,4 +1,4 @@
-"""Canlı göz: ekranı sürekli izler, değişimleri ve olayları kaydeder.
+"""Octodive: ekranı sürekli izler, değişimleri ve olayları kaydeder.
 
 Tüm koordinatlar "görüntü koordinatı"dır: ekran GW (1280) genişliğe
 küçültülmüş haldeki piksel. Claude'un gördüğü resimle tıkladığı yer aynı olsun diye.

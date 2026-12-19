@@ -297,7 +297,7 @@ class El:
         """Kullanıcıya Evet/Hayır sorar. "evet", "hayir" ya da "zaman_asimi" döner.
         Süre dolarsa pencere kendiliğinden kapanır ve cevap HAYIR sayılır (güvenli taraf)."""
         if sure_sn is None:
-            sure_sn = float(os.environ.get("CANLI_GOZ_ONAY_SN", "60"))
+            sure_sn = float(os.environ.get("OCTODIVE_ONAY_SN", "60"))
         MB_YESNO, MB_ICONQUESTION, MB_TOPMOST, MB_SETFOREGROUND = 0x4, 0x20, 0x40000, 0x10000
         metin = f"{soru}\n\nOnaylıyor musun?\n({int(sure_sn)} sn içinde cevap gelmezse HAYIR sayılır.)"
         # MessageBoxTimeoutW: belgelenmemiş ama Windows XP'den beri user32'de; süre dolunca 32000 döner.
@@ -305,7 +305,7 @@ class El:
         f.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_ushort,
                       ctypes.c_uint]
         f.restype = ctypes.c_int
-        r = f(None, metin, "Canlı göz — onay", MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND,
+        r = f(None, metin, "Octodive — onay", MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND,
               0, int(sure_sn * 1000))
         if r == 6:
             return "evet"

@@ -4,8 +4,8 @@
 - Sağ Ctrl başka bir tuşla birlikte (Ctrl+C gibi) ya da çok kısa basılırsa yok sayılır.
 - Konuşma yerelde yazıya çevrilir (ses.py, Whisper); cevap Windows'un Türkçe sesiyle okunur.
 - Köşedeki ahtapot: yeşil dalga = dinliyor, "…" = düşünüyor; Claude işe başlayınca onunki görünür.
-Ortam: CANLI_GOZ_SES_TUSU (sanal tuş kodu, varsayılan 0xA3 = Sağ Ctrl),
-       CANLI_GOZ_SES_KAYDET=1 (kayıtları %LOCALAPPDATA%\\canli-goz\\ses_kayit'e yazar; deneme için).
+Ortam: OCTODIVE_SES_TUSU (sanal tuş kodu, varsayılan 0xA3 = Sağ Ctrl),
+       OCTODIVE_SES_KAYDET=1 (kayıtları %LOCALAPPDATA%\\octodive\\ses_kayit'e yazar; deneme için).
 """
 import ctypes
 import json
@@ -20,14 +20,14 @@ import numpy as np
 import ses
 
 user32 = ctypes.windll.user32
-TUS = int(os.environ.get("CANLI_GOZ_SES_TUSU", "0xA3"), 16)
+TUS = int(os.environ.get("OCTODIVE_SES_TUSU", "0xA3"), 16)
 EN_KISA = 0.4   # sn; daha kısa basış komut sayılmaz
 EN_UZUN = 30    # sn; en uzun konuşma
 GOSTER_SONRA = 0.25  # sn; Ctrl kısayollarında ahtapot boşuna yanıp sönmesin
-VERI = os.environ.get("CANLI_GOZ_VERI") or os.path.join(os.environ["LOCALAPPDATA"], "canli-goz")
+VERI = os.environ.get("OCTODIVE_VERI") or os.path.join(os.environ["LOCALAPPDATA"], "octodive")
 GUNLUK = os.path.join(VERI, "ses_gunlugu.jsonl")
 KAYIT_KLASORU = os.path.join(VERI, "ses_kayit")
-KAYDET = os.environ.get("CANLI_GOZ_SES_KAYDET") == "1"
+KAYDET = os.environ.get("OCTODIVE_SES_KAYDET") == "1"
 
 _CTRL = {0x11, 0xA2, 0xA3, TUS}
 DIGER_TUSLAR = [1, 2, 4] + [v for v in range(0x08, 0xFF) if v not in _CTRL]

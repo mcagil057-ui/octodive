@@ -1,12 +1,12 @@
-"""Köşedeki ahtapot: canlı göz bilgisayarı kullanırken ekranın köşesinde belirir.
+"""Köşedeki ahtapot: Octodive bilgisayarı kullanırken ekranın köşesinde belirir.
 
 - Çerçevesiz, yumuşak kenarlı (katmanlı pencere, piksel başına saydamlık), hafif gölgeli.
 - Odak çalmaz (WS_EX_NOACTIVATE), tıklamalar içinden geçer (WS_EX_TRANSPARENT).
-- Ekran yakalamaya görünmez (WDA_EXCLUDEFROMCAPTURE): canlı göz onu "ekran değişiyor" sanmaz,
+- Ekran yakalamaya görünmez (WDA_EXCLUDEFROMCAPTURE): Octodive onu "ekran değişiyor" sanmaz,
   Claude'a giden karelerde de görünmez.
 - Gözü imleci izler; imleç yaklaşınca başka köşeye kaçar; iş yaparken biraz büyür.
 - Durumlar: "calisiyor", "onay" (başının yanında turuncu "?" balonu), "gizli".
-Ortam değişkenleri: CANLI_GOZ_KOSE = sag-ust (varsayılan)|sol-ust|sag-alt|sol-alt|kapali, CANLI_GOZ_KOSE_BOY = piksel (110).
+Ortam değişkenleri: OCTODIVE_KOSE = sag-ust (varsayılan)|sol-ust|sag-alt|sol-alt|kapali, OCTODIVE_KOSE_BOY = piksel (110).
 """
 import ctypes
 import ctypes.wintypes as wt
@@ -51,12 +51,12 @@ g32.CreateDIBSection.argtypes = [H, ctypes.c_void_p, U, ctypes.POINTER(ctypes.c_
 g32.SelectObject.restype = H
 g32.SelectObject.argtypes = [H, H]
 
-BOY = int(os.environ.get("CANLI_GOZ_KOSE_BOY", "110"))  # onay beklerken / ilk görünüşte
+BOY = int(os.environ.get("OCTODIVE_KOSE_BOY", "110"))  # onay beklerken / ilk görünüşte
 BUYUK = round(BOY * 1.17)  # iş yaparken biraz büyür
 PENCERE = BUYUK + 8
 IZ = 48  # pencerenin her yanında hız efekti (çizgiler, gölge izleri) için boş pay
 TAM = PENCERE + 2 * IZ
-KOSE = os.environ.get("CANLI_GOZ_KOSE", "sag-ust")
+KOSE = os.environ.get("OCTODIVE_KOSE", "sag-ust")
 KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
 KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
 R = 256  # çizim çözünürlüğü (son boyun ~2 katı; küçültünce kenarlar yumuşar)
@@ -222,7 +222,7 @@ def baska_ahtapot_gorunur():
     ben = os.getpid()
     h = None
     while True:
-        h = u32.FindWindowExW(None, h, "Static", "Canlı göz")
+        h = u32.FindWindowExW(None, h, "Static", "Octodive")
         if not h:
             return False
         pid = wt.DWORD()
@@ -362,7 +362,7 @@ class Kose:
 
         self.xy = list(self._konum(self.kose_adi))
         stil = 0x20 | 0x08000000 | 0x80 | 0x8  # TRANSPARENT|NOACTIVATE|TOOLWINDOW|TOPMOST
-        hwnd = u32.CreateWindowExW(stil, "STATIC", "Canlı göz", 0x80000000, self.xy[0] - IZ, self.xy[1] - IZ, TAM, TAM,
+        hwnd = u32.CreateWindowExW(stil, "STATIC", "Octodive", 0x80000000, self.xy[0] - IZ, self.xy[1] - IZ, TAM, TAM,
                                    None, None, None, None)
         self.hwnd = hwnd
         # Sıra önemli: WDA_EXCLUDEFROMCAPTURE, WS_EX_LAYERED eklenmeden ÖNCE verilmeli (sonra hata 8 döner).
