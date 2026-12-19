@@ -58,7 +58,15 @@ def _veri():
         uyan = sorted(gruplar.get(kod, []), key=lambda s: s["tur"] != "onecore")
         diller.append({"kod": kod, "ad": ayarlar.dil_bilgisi(kod)["ad"], "hazir": kod in ayarlar.DILLER,
                        "sesler": [{"ad": s["ad"], "kisa": kisa_ad(s["ad"]), "bolge": s["dil"]} for s in uyan]})
-    return {"ayarlar": ayarlar.hepsi(), "diller": diller}
+    return {"ayarlar": _ayarlar(), "diller": diller}
+
+
+def _ayarlar():
+    """ayarlar.json + açılışta başlama (Başlangıç kısayolu var mı; dosyada tutulmaz)."""
+    import baslangic
+    a = ayarlar.hepsi()
+    a["otomatik_basla"] = baslangic.var_mi()
+    return a
 
 
 class _Isleyici(BaseHTTPRequestHandler):
@@ -108,7 +116,15 @@ class _Isleyici(BaseHTTPRequestHandler):
         except Exception:
             return self._gonder(400, {"hata": "bozuk istek"})
         if self.path == "/kaydet":
-            return self._gonder(200, {"ayarlar": ayarlar.kaydet(istek)})
+            if "otomatik_basla" in istek:  # Başlangıç klasörüne kısayol koy / kaldır
+                import baslangic
+                try:
+                    baslangic.ekle() if istek.pop("otomatik_basla") else baslangic.kaldir()
+                except Exception as e:
+                    return self._gonder(500, {"hata": f"{type(e).__name__}: {e}"})
+            if istek:
+                ayarlar.kaydet(istek)
+            return self._gonder(200, {"ayarlar": _ayarlar()})
         if self.path == "/dene":  # seçili dilin sesiyle örnek cümle
             try:
                 import ses

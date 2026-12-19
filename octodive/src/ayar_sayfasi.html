@@ -93,6 +93,14 @@
   </header>
 
   <section>
+    <h2 data-m="genel"></h2>
+    <div class="satir">
+      <label class="etiket" for="otomatik_basla"><b data-m="oto_b"></b><span data-m="oto_s"></span></label>
+      <span class="anahtar"><input type="checkbox" id="otomatik_basla" role="switch"><i></i></span>
+    </div>
+  </section>
+
+  <section>
     <h2 data-m="ahtapot"></h2>
     <div class="satir">
       <label class="etiket" for="hep_gorunsun"><b data-m="hep_b"></b><span data-m="hep_s"></span></label>
@@ -151,6 +159,7 @@ const SAGDAN_SOLA = ["ar"];
 // Sayfa metinleri. {dil}, {ses}, {tus} yer tutucudur.
 const M = {
   tr: {
+    genel: "Genel", oto_b: "Bilgisayar açılınca başlasın", oto_s: "Windows açılınca Octodive'ın sesli hızlı modu pencere açmadan kendiliğinden başlar.",
     baslik: "Octodive ayarları", alt: "Değişiklikler hemen kaydedilir ve uygulanır.", sayfa_dili: "Sayfa dili",
     ahtapot: "Ahtapot",
     hep_b: "Hep ekranda dursun", hep_s: "Hızlı mod açıkken boşta da köşede bekler. Kapalıysa yalnızca iş yaparken görünür.",
@@ -172,6 +181,7 @@ const M = {
     ses_yok: "Bu dil için Windows sesi yüklü değil.", sn: "sn", dk: "dk",
   },
   en: {
+    genel: "General", oto_b: "Start with Windows", oto_s: "When Windows starts, Octodive's voice fast mode starts by itself, without opening a window.",
     baslik: "Octodive settings", alt: "Changes are saved and applied right away.", sayfa_dili: "Page language",
     ahtapot: "Octopus",
     hep_b: "Always on screen", hep_s: "In fast mode it waits in the corner even when idle. When off, it only appears while working.",
@@ -193,6 +203,7 @@ const M = {
     ses_yok: "No Windows voice is installed for this language.", sn: "s", dk: "min",
   },
   de: {
+    genel: "Allgemein", oto_b: "Mit Windows starten", oto_s: "Beim Start von Windows startet der Sprach-Schnellmodus von Octodive von selbst, ohne ein Fenster zu öffnen.",
     baslik: "Octodive-Einstellungen", alt: "Änderungen werden sofort gespeichert und übernommen.", sayfa_dili: "Sprache der Seite",
     ahtapot: "Oktopus",
     hep_b: "Immer sichtbar", hep_s: "Im Schnellmodus wartet er auch im Leerlauf in der Ecke. Wenn aus, erscheint er nur bei der Arbeit.",
@@ -214,6 +225,7 @@ const M = {
     ses_yok: "Für diese Sprache ist keine Windows-Stimme installiert.", sn: "s", dk: "min",
   },
   fr: {
+    genel: "Général", oto_b: "Démarrer avec Windows", oto_s: "Au démarrage de Windows, le mode rapide vocal d'Octodive se lance tout seul, sans ouvrir de fenêtre.",
     baslik: "Réglages d'Octodive", alt: "Les modifications sont enregistrées et appliquées immédiatement.", sayfa_dili: "Langue de la page",
     ahtapot: "Pieuvre",
     hep_b: "Toujours à l'écran", hep_s: "En mode rapide, elle attend dans le coin même au repos. Désactivé, elle n'apparaît que pendant le travail.",
@@ -235,6 +247,7 @@ const M = {
     ses_yok: "Aucune voix Windows n'est installée pour cette langue.", sn: "s", dk: "min",
   },
   es: {
+    genel: "General", oto_b: "Iniciar con Windows", oto_s: "Al iniciar Windows, el modo rápido por voz de Octodive se abre solo, sin abrir ninguna ventana.",
     baslik: "Ajustes de Octodive", alt: "Los cambios se guardan y se aplican al instante.", sayfa_dili: "Idioma de la página",
     ahtapot: "Pulpo",
     hep_b: "Siempre en pantalla", hep_s: "En modo rápido espera en la esquina aunque esté inactivo. Si está desactivado, solo aparece mientras trabaja.",
@@ -256,6 +269,7 @@ const M = {
     ses_yok: "No hay ninguna voz de Windows instalada para este idioma.", sn: "s", dk: "min",
   },
   it: {
+    genel: "Generale", oto_b: "Avvia con Windows", oto_s: "All'avvio di Windows, la modalità rapida vocale di Octodive parte da sola, senza aprire finestre.",
     baslik: "Impostazioni di Octodive", alt: "Le modifiche vengono salvate e applicate subito.", sayfa_dili: "Lingua della pagina",
     ahtapot: "Polpo",
     hep_b: "Sempre sullo schermo", hep_s: "In modalità rapida resta nell'angolo anche quando è inattivo. Se disattivato, appare solo mentre lavora.",
@@ -277,6 +291,7 @@ const M = {
     ses_yok: "Per questa lingua non è installata nessuna voce di Windows.", sn: "s", dk: "min",
   },
   ru: {
+    genel: "Общие", oto_b: "Запускать вместе с Windows", oto_s: "При запуске Windows быстрый голосовой режим Octodive включается сам, без открытия окон.",
     baslik: "Настройки Octodive", alt: "Изменения сохраняются и применяются сразу.", sayfa_dili: "Язык страницы",
     ahtapot: "Осьминог",
     hep_b: "Всегда на экране", hep_s: "В быстром режиме он ждёт в углу, даже когда ничего не делает. Если выключено, появляется только во время работы.",
@@ -298,6 +313,7 @@ const M = {
     ses_yok: "Для этого языка не установлен голос Windows.", sn: "с", dk: "мин",
   },
   ar: {
+    genel: "عام", oto_b: "التشغيل مع Windows", oto_s: "عند بدء تشغيل Windows، يبدأ الوضع الصوتي السريع في Octodive تلقائيًا دون فتح أي نافذة.",
     baslik: "إعدادات Octodive", alt: "تُحفظ التغييرات وتُطبَّق فورًا.", sayfa_dili: "لغة الصفحة",
     ahtapot: "الأخطبوط",
     hep_b: "يبقى دائمًا على الشاشة", hep_s: "في الوضع السريع ينتظر في الزاوية حتى عندما لا يعمل. إذا أُوقف، لا يظهر إلا أثناء العمل.",
@@ -393,7 +409,7 @@ function dilListesi() {
 
 function goster(a) {
   ayar = a;
-  for (const k of ["hep_gorunsun", "sesli_komut", "sesli_cevap"]) $(k).checked = !!a[k];
+  for (const k of ["hep_gorunsun", "sesli_komut", "sesli_cevap", "otomatik_basla"]) $(k).checked = !!a[k];
   $("uyku_dk").value = a.uyku_dk; $("uyku_dk_d").textContent = sureYazi(a.uyku_dk);
   $("boy").value = a.boy; $("boy_d").textContent = a.boy + " px";
   document.querySelectorAll("#ekran button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kose === a.kose));
@@ -467,7 +483,7 @@ async function yukle() {
 }
 
 $("sayfa_dili").addEventListener("change", (e) => { sayfaDiliSec(e.target.value); kaydet({ sayfa_dili: e.target.value }); });
-for (const k of ["hep_gorunsun", "sesli_komut", "sesli_cevap"]) {
+for (const k of ["hep_gorunsun", "sesli_komut", "sesli_cevap", "otomatik_basla"]) {
   $(k).addEventListener("change", (e) => kaydet({ [k]: e.target.checked }));
 }
 $("uyku_dk").addEventListener("input", (e) => { $("uyku_dk_d").textContent = sureYazi(e.target.value); });

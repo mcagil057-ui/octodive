@@ -70,6 +70,9 @@ bir sayfa açılır (yalnızca 127.0.0.1); değişiklikler hemen kaydedilir ve a
   yüklüyse (ör. Japonca, Portekizce) o dil de listeye kendiliğinden eklenir.
 - **Ses:** o dil için yüklü Windows seslerinden birini seç (ör. İngilizcede Zira ya da David) ya da
   "Otomatik" bırak. **Dinle** düğmesi seçili sesle örnek okur.
+- **Bilgisayar açılınca başlasın:** Windows açılınca sesli hızlı mod pencere açmadan kendiliğinden başlar
+  (Başlangıç klasörüne `Octodive` kısayolu konur; Görev Yöneticisi → Başlangıç uygulamaları'ndan da kapatılabilir).
+  Açılış günlüğü: `%LOCALAPPDATA%\octodive\baslangic_gunlugu.txt`.
 - **Sesli komut** ve **sesli cevap** aç/kapa.
 - **Sayfa dili:** sağ üstteki dünya simgesinden sayfanın kendi dili seçilir (8 dil; Arapçada sağdan sola).
   Seçilmezse tarayıcının dili kullanılır.

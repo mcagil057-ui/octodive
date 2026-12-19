@@ -58,7 +58,10 @@ class Oturum:
              "--allowedTools", "mcp__octodive", "--tools", "ToolSearch", "--permission-mode", "default",
              "--append-system-prompt", EK_TALIMAT, "--no-session-persistence"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            text=True, encoding="utf-8", cwd=os.environ.get("TEMP"))
+            text=True, encoding="utf-8", cwd=os.environ.get("TEMP"),
+            creationflags=0x08000000,  # CREATE_NO_WINDOW: pencere açmadan başlarken konsol belirmesin
+            # Bilgisayar meşgulken (ör. açılışta) octodive sunucusu 30 sn'de açılamayabiliyor: 2 dk bekle
+            env=dict(os.environ, MCP_TIMEOUT=os.environ.get("MCP_TIMEOUT", "120000")))
         self.q = queue.Queue()
         threading.Thread(target=self._oku, daemon=True).start()
         self.komut_sayisi = 0
