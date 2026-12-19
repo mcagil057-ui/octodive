@@ -54,8 +54,18 @@ Gerekenler: Windows 10/11, 64-bit Python 3.10+, Claude Code. API anahtarı gerek
 - Hızlı mod (`/octodive:kalici`) açıkken ahtapot **hep ekranda** durur: boşta gözüyle imlecini izler,
   ara sıra göz kırpar; 3 dakika klavye/fareye dokunmazsan gözlerini kapatıp uyur ("z" balonları),
   dokununca uyanır. Boştayken kareleri seyrek çizer (işlemci ~%0,5). Görev çubuğu menüsünde
-  **Octodive'ı kapat** da vardır. Ayarlar: `OCTODIVE_HEP_GORUNSUN=0` (yalnızca iş sırasında görünsün),
-  `OCTODIVE_UYKU_SN` (uyku süresi, varsayılan 180).
+  **Octodive'ı kapat** da vardır.
+
+## Ayarlar sayfası
+Görev çubuğundaki ahtapot simgesine sağ tık → **Ayarlar…** (ya da `/octodive:ayarlar`). Bilgisayarda yerel
+bir sayfa açılır (yalnızca 127.0.0.1); değişiklikler hemen kaydedilir ve açık Octodive'a bir saniye içinde geçer:
+- **Hep ekranda dursun** (aç/kapa), **uyuma süresi**, **köşe**, **boyut** (yeniden başlatınca).
+- **Konuşma dili:** Türkçe, English, Deutsch, Français, Español, Italiano, Русский, العربية. Octodive seni o
+  dilde dinler ve o dilde cevap verir. Sesli okuma için o dilin Windows sesi yüklü olmalı (sayfa söyler;
+  Windows Ayarlar → Zaman ve dil → Konuşma → Ses ekle). **Dinle** düğmesi örnek okur.
+- **Sesli komut** ve **sesli cevap** aç/kapa.
+
+Ayarlar `%LOCALAPPDATA%\octodive\ayarlar.json` dosyasında durur.
   Windows simgeyi önce "^" okunun altına koyar; görev çubuğuna sürükleyerek sabitleyebilirsin.
 - Fareyi oynatırsan ya da Esc'e basarsan her şey durur.
 - Geri alınamaz adımlarda (gönder, sil, satın al) ekranda onay penceresi açılır. 60 sn içinde cevap

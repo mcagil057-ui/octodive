@@ -14,6 +14,8 @@ import time
 
 from PIL import Image, ImageDraw
 
+import ayar_sayfasi
+import ayarlar
 import kose as K
 
 SIMGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".claude-plugin", "icon.png")
@@ -79,7 +81,7 @@ class Tepsi:
         d = a.durum()
         if a.gizle_zamani and time.time() >= a.gizle_zamani:
             d = a.varsayilan
-        if d == "bosta" and K.bos_gecen_sn() > K.UYKU_SN:
+        if d == "bosta" and K.bos_gecen_sn() > K.uyku_sn():
             return "uyuyor"
         return d
 
@@ -100,7 +102,8 @@ class Tepsi:
             a.kapali = not a.kapali
 
         def kose_ogesi(ad):
-            return M(KOSE_ADI[ad], lambda _i, _o: a.kose_sec(ad), checked=lambda _o: a.kose_adi == ad, radio=True)
+            return M(KOSE_ADI[ad], lambda _i, _o: ayarlar.kaydet({"kose": ad}),
+                     checked=lambda _o: a.kose_adi == ad, radio=True)
 
         ogeler = [
             M(durum_yazisi, None, enabled=False),
@@ -108,6 +111,7 @@ class Tepsi:
             M("Şimdi durdur", durdur, enabled=lambda _o: self.mesgul()),
             M("Köşedeki ahtapot", ahtapot_degistir, checked=lambda _o: not a.kapali),
             M("Ahtapotun köşesi", Menu(*[kose_ogesi(k) for k in K.KOSELER])),
+            M("Ayarlar…", lambda _i, _o: ayar_sayfasi.ac()),
         ]
         if self.cikis:
             ogeler += [Menu.SEPARATOR, M("Octodive'ı kapat", lambda _i, _o: self.cikis())]

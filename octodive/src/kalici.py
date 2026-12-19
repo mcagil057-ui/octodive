@@ -39,7 +39,8 @@ Hızlı ol: işin tamamını mümkünse TEK `yap` çağrısında, her adıma uyg
 Ekranı bilmiyorsan önce bir kez ekran_durumu çağır. Gereksiz doğrulama turu yapma.
 Cevabı kısa ver: ne yaptığını tek cümleyle söyle; bir şey okuman istendiyse sonucu yaz.
 Komutlar sesle verilmiş olabilir: yazıya çevirmede küçük hatalar olabilir, anlamı çıkar.
-Cevabın sesli okunur: Markdown, liste, kod kullanma; düz ve kısa Türkçe cümle yaz."""
+Cevabın sesli okunur: Markdown, liste, kod kullanma; düz ve kısa cümle yaz.
+Aksi söylenmedikçe Türkçe cevap ver; komutun başında köşeli parantezle dil belirtilmişse o dilde cevap ver."""
 
 ISINMA = "Hazırlık: ToolSearch ile octodive araçlarını (yap, ekran_durumu, bolge, bekle, klip) yükle. " \
          "Başka hiçbir şey yapma; yalnızca HAZIR yaz."
@@ -157,7 +158,9 @@ def sunucu_baslat():
         import kose
         aht = kose.kose()
         aht.yol_ver = True
-        if os.environ.get("OCTODIVE_HEP_GORUNSUN", "1") != "0":
+        aht.hep_destekli = True  # "hep ekranda" ayarı (ayarlar sayfası) bu süreçte canlı uygulanır
+        import ayarlar
+        if ayarlar.al("hep_gorunsun"):
             aht.varsayilan = "bosta"
             aht.goster("bosta")
     except Exception as ex:
@@ -168,7 +171,8 @@ def sunucu_baslat():
             import dinle
             dinleyici = dinle.Dinleyici(y.komut, ahtapot=aht)
             print("Sesli komut açık: Sağ Ctrl'e basılı tutup konuş, bırakınca gider.", flush=True)
-            ses.konus("Hazırım.")
+            import ayarlar
+            ses.konus(ayarlar.dil()["hazir"])
         except Exception as ex:
             print(f"Sesli komut açılamadı: {type(ex).__name__}: {ex}", flush=True)
     if aht:

@@ -12,7 +12,7 @@ Octodive'ın kalıcı oturum sunucusunu ARKA PLANDA başlat (açık kalmalı):
 açıksa) kullanıcıya söyle; kapatmadan önce sor ya da `OCTODIVE_PORT` ile başka port kullan.
 Sonra kullanıcıya şunu anlat:
 - **Sesli komut:** Sağ Ctrl'e basılı tut (bip + yeşil dalgalı ahtapot), konuş, bırak. Konuşma bilgisayarda
-  yazıya çevrilir (internet gerekmez), cevap Türkçe sesle okunur. Ctrl+C gibi kısayollar etkilenmez.
+  yazıya çevrilir (internet gerekmez), cevap seçili dilde sesle okunur. Ctrl+C gibi kısayollar etkilenmez. Dil ve diğer ayarlar: `/octodive:ayarlar`.
   Sesli komutu kapatmak için `OCTODIVE_SES=0`.
 - Komutlar http://127.0.0.1:8765 adresine POST ile gönderilir (gövde = komut metni).
 - Komut satırından: `"%LOCALAPPDATA%\octodive\venv\Scripts\python.exe" "${CLAUDE_PLUGIN_ROOT}\src\kalici.py" "Not Defteri'ni aç"`

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octodive ayarları</title>
+<link rel="icon" href="/simge.png">
+<style>
+  :root {
+    --zemin: #F4F8FB; --kart: #FFFFFF; --yazi: #1E3A5F; --soluk: #5B7189; --cizgi: #DCE6EE;
+    --vurgu: #3E9BD6; --vurgu-acik: #E3F2FC; --yesil: #2FBF71; --turuncu: #E08A1E;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zemin); color: var(--yazi);
+         font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 32px 20px 48px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  header img { width: 56px; height: 56px; }
+  h1 { font-size: 22px; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--soluk); font-size: 14px; }
+  .durum { margin-left: auto; font-size: 13px; color: var(--soluk); min-width: 90px; text-align: right; }
+  .durum.tamam { color: var(--yesil); }
+  .durum.hata { color: #C0392B; }
+  section { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px;
+            padding: 4px 20px; margin-bottom: 18px; }
+  h2 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--soluk);
+       margin: 18px 0 4px; }
+  .satir { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--cizgi); }
+  h2 + .satir { border-top: 0; }
+  .etiket { flex: 1; }
+  .etiket b { display: block; font-weight: 600; }
+  .etiket span { color: var(--soluk); font-size: 13px; }
+  /* anahtar */
+  .anahtar { position: relative; width: 44px; height: 24px; flex: none; }
+  .anahtar input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; }
+  .anahtar i { position: absolute; inset: 0; background: #C5D3DF; border-radius: 12px; transition: background .15s; }
+  .anahtar i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+                      border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .anahtar input:checked + i { background: var(--vurgu); }
+  .anahtar input:checked + i::after { transform: translateX(20px); }
+  .anahtar input:focus-visible + i { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+  /* kaydırıcı */
+  .kaydir { display: flex; align-items: center; gap: 10px; flex: none; }
+  input[type=range] { width: 160px; accent-color: var(--vurgu); }
+  .deger { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; color: var(--soluk); font-size: 14px; }
+  /* köşe seçici: ekran resmi */
+  .ekran { position: relative; width: 132px; height: 84px; border: 2px solid var(--yazi); border-radius: 8px;
+           background: var(--vurgu-acik); flex: none; }
+  .ekran::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 36px; height: 8px;
+                  transform: translateX(-50%); border-radius: 0 0 4px 4px; background: var(--yazi); }
+  .ekran button { position: absolute; width: 30px; height: 30px; border: 0; border-radius: 50%; cursor: pointer;
+                  background: transparent; padding: 0; display: grid; place-items: center; }
+  .ekran button::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #B4C6D6; transition: .15s; }
+  .ekran button:hover::before { background: var(--vurgu); }
+  .ekran button[aria-pressed=true]::before { width: 22px; height: 22px; background: url(/simge.png) center/contain no-repeat; }
+  .ekran button:focus-visible { outline: 2px solid var(--vurgu); }
+  [data-kose=sol-ust] { left: 2px; top: 2px; } [data-kose=sag-ust] { right: 2px; top: 2px; }
+  [data-kose=sol-alt] { left: 2px; bottom: 2px; } [data-kose=sag-alt] { right: 2px; bottom: 2px; }
+  /* dil */
+  select { font: inherit; color: var(--yazi); padding: 7px 10px; border: 1px solid var(--cizgi); border-radius: 8px;
+           background: #fff; min-width: 170px; }
+  .dugme { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--vurgu);
+           background: #fff; color: var(--vurgu); cursor: pointer; }
+  .dugme:hover { background: var(--vurgu-acik); }
+  .dugme:disabled { opacity: .5; cursor: default; }
+  .not { font-size: 13px; padding: 10px 12px; border-radius: 8px; margin: 0 0 14px; }
+  .not.uyari { background: #FFF4E5; color: #8A5300; }
+  .not.bilgi { background: var(--vurgu-acik); color: var(--yazi); }
+  .gizli { display: none; }
+  footer { color: var(--soluk); font-size: 13px; text-align: center; }
+  kbd { font: 12px "Segoe UI"; border: 1px solid var(--cizgi); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/simge.png" alt="">
+    <div>
+      <h1>Octodive ayarları</h1>
+      <p>Değişiklikler hemen kaydedilir ve uygulanır.</p>
+    </div>
+    <div class="durum" id="durum" role="status" aria-live="polite"></div>
+  </header>
+
+  <section>
+    <h2>Ahtapot</h2>
+    <div class="satir">
+      <label class="etiket" for="hep_gorunsun"><b>Hep ekranda dursun</b>
+        <span>Hızlı mod açıkken boşta da köşede bekler. Kapalıysa yalnızca iş yaparken görünür.</span></label>
+      <span class="anahtar"><input type="checkbox" id="hep_gorunsun" role="switch"><i></i></span>
+    </div>
+    <div class="satir">
+      <label class="etiket" for="uyku_dk"><b>Uyuma süresi</b>
+        <span>Klavye ve fareye bu kadar süre dokunmazsan gözlerini kapatıp uyur.</span></label>
+      <span class="kaydir"><input type="range" id="uyku_dk" min="0.5" max="30" step="0.5"><span class="deger" id="uyku_dk_d"></span></span>
+    </div>
+    <div class="satir">
+      <div class="etiket"><b>Köşe</b>
+        <span>İmleci yaklaştırınca yine kaçar; burada seçtiğin köşe başlangıç yeridir.</span></div>
+      <div class="ekran" role="group" aria-label="Köşe">
+        <button data-kose="sol-ust" aria-label="Sol üst"></button>
+        <button data-kose="sag-ust" aria-label="Sağ üst"></button>
+        <button data-kose="sol-alt" aria-label="Sol alt"></button>
+        <button data-kose="sag-alt" aria-label="Sağ alt"></button>
+      </div>
+    </div>
+    <div class="satir">
+      <label class="etiket" for="boy"><b>Boyut</b>
+        <span>Octodive yeniden başlatılınca geçer.</span></label>
+      <span class="kaydir"><input type="range" id="boy" min="70" max="220" step="10"><span class="deger" id="boy_d"></span></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ses ve dil</h2>
+    <div class="satir">
+      <label class="etiket" for="dil"><b>Konuşma dili</b>
+        <span>Octodive seni bu dilde dinler ve bu dilde cevap verir.</span></label>
+      <select id="dil"></select>
+      <button class="dugme" id="dene" type="button">Dinle</button>
+    </div>
+    <p class="not uyari gizli" id="ses_yok"></p>
+    <div class="satir">
+      <label class="etiket" for="sesli_komut"><b>Sesli komut</b>
+        <span><kbd>Sağ Ctrl</kbd> tuşuna basılı tutup konuşarak komut verirsin.</span></label>
+      <span class="anahtar"><input type="checkbox" id="sesli_komut" role="switch"><i></i></span>
+    </div>
+    <div class="satir">
+      <label class="etiket" for="sesli_cevap"><b>Sesli cevap</b>
+        <span>Kapalıysa cevabı sesli okumaz.</span></label>
+      <span class="anahtar"><input type="checkbox" id="sesli_cevap" role="switch"><i></i></span>
+    </div>
+  </section>
+
+  <footer>Ayarlar bu bilgisayarda saklanır: %LOCALAPPDATA%\octodive\ayarlar.json</footer>
+</main>
+
+<script>
+const ANAHTAR = "__ANAHTAR__";
+const $ = (id) => document.getElementById(id);
+let diller = [];
+let durumZaman = null;
+
+function durum(metin, tur) {
+  const d = $("durum");
+  d.textContent = metin;
+  d.className = "durum " + (tur || "");
+  clearTimeout(durumZaman);
+  if (tur === "tamam") durumZaman = setTimeout(() => { d.textContent = ""; }, 1800);
+}
+
+async function istek(yol, govde) {
+  const r = await fetch(yol, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Octodive": ANAHTAR },
+    body: JSON.stringify(govde || {}),
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+function sureYazi(dk) {
+  dk = Number(dk);
+  return dk < 1 ? Math.round(dk * 60) + " sn" : (Number.isInteger(dk) ? dk : dk.toFixed(1).replace(".", ",")) + " dk";
+}
+
+function goster(a) {
+  for (const k of ["hep_gorunsun", "sesli_komut", "sesli_cevap"]) $(k).checked = !!a[k];
+  $("uyku_dk").value = a.uyku_dk; $("uyku_dk_d").textContent = sureYazi(a.uyku_dk);
+  $("boy").value = a.boy; $("boy_d").textContent = a.boy + " px";
+  document.querySelectorAll(".ekran button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kose === a.kose));
+  $("dil").value = a.dil;
+  sesDurumu();
+}
+
+function sesDurumu() {
+  const d = diller.find((x) => x.kod === $("dil").value);
+  const uyari = $("ses_yok");
+  if (d && !d.ses) {
+    uyari.textContent = d.ad + " için bu bilgisayarda Windows sesi yüklü değil: Octodive bu dilde dinler ve yazar ama sesli okuyamaz. " +
+      "Eklemek için Windows Ayarlar → Zaman ve dil → Konuşma → Ses ekle.";
+    uyari.classList.remove("gizli");
+    $("dene").disabled = true;
+  } else {
+    uyari.classList.add("gizli");
+    $("dene").disabled = false;
+  }
+}
+
+async function kaydet(degisim) {
+  durum("Kaydediliyor…");
+  try {
+    const r = await istek("/kaydet", degisim);
+    goster(r.ayarlar);
+    durum("Kaydedildi ✓", "tamam");
+  } catch (e) {
+    durum("Kaydedilemedi", "hata");
+  }
+}
+
+async function yukle() {
+  try {
+    const r = await (await fetch("/veri")).json();
+    diller = r.diller;
+    $("dil").innerHTML = "";
+    for (const d of diller) {
+      const o = document.createElement("option");
+      o.value = d.kod;
+      o.textContent = d.ad + (d.ses ? "" : " (ses yok)");
+      $("dil").appendChild(o);
+    }
+    goster(r.ayarlar);
+  } catch (e) {
+    durum("Octodive'a ulaşılamadı", "hata");
+  }
+}
+
+for (const k of ["hep_gorunsun", "sesli_komut", "sesli_cevap"]) {
+  $(k).addEventListener("change", (e) => kaydet({ [k]: e.target.checked }));
+}
+$("uyku_dk").addEventListener("input", (e) => { $("uyku_dk_d").textContent = sureYazi(e.target.value); });
+$("uyku_dk").addEventListener("change", (e) => kaydet({ uyku_dk: Number(e.target.value) }));
+$("boy").addEventListener("input", (e) => { $("boy_d").textContent = e.target.value + " px"; });
+$("boy").addEventListener("change", (e) => kaydet({ boy: Number(e.target.value) }));
+document.querySelectorAll(".ekran button").forEach((b) => b.addEventListener("click", () => kaydet({ kose: b.dataset.kose })));
+$("dil").addEventListener("change", (e) => { sesDurumu(); kaydet({ dil: e.target.value }); });
+$("dene").addEventListener("click", async () => {
+  $("dene").disabled = true;
+  try {
+    const r = await istek("/dene", { dil: $("dil").value });
+    durum(r.tamam ? "Ses: " + r.ses : r.hata, r.tamam ? "tamam" : "hata");
+  } catch (e) {
+    durum("Çalınamadı", "hata");
+  }
+  setTimeout(sesDurumu, 1200);
+});
+
+yukle();
+</script>
+</body>
+</html>

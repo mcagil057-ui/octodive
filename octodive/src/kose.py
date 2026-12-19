@@ -51,12 +51,14 @@ g32.CreateDIBSection.argtypes = [H, ctypes.c_void_p, U, ctypes.POINTER(ctypes.c_
 g32.SelectObject.restype = H
 g32.SelectObject.argtypes = [H, H]
 
-BOY = int(os.environ.get("OCTODIVE_KOSE_BOY", "110"))  # onay beklerken / ilk görünüşte
+import ayarlar  # noqa: E402
+
+BOY = ayarlar.al("boy")  # ayarlar sayfasından; değişiklik yeniden başlatınca geçer  # onay beklerken / ilk görünüşte
 BUYUK = round(BOY * 1.17)  # iş yaparken biraz büyür
 PENCERE = BUYUK + 8
 IZ = 48  # pencerenin her yanında hız efekti (çizgiler, gölge izleri) için boş pay
 TAM = PENCERE + 2 * IZ
-KOSE = os.environ.get("OCTODIVE_KOSE", "sag-ust")
+KOSE = "kapali" if os.environ.get("OCTODIVE_KOSE") == "kapali" else ayarlar.al("kose")
 KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
 KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
 R = 256  # çizim çözünürlüğü (son boyun ~2 katı; küçültünce kenarlar yumuşar)
@@ -64,7 +66,11 @@ KARE_SAYISI = 60
 DONEM = {"calisiyor": 3.2, "onay": 6.0, "dinliyor": 4.5, "dusunuyor": 4.0, "konusuyor": 4.0,
          "bosta": 6.5, "uyuyor": 11.0}  # bacakların bir salınımı (sn)
 YESIL = "#2FBF71"
-UYKU_SN = float(os.environ.get("OCTODIVE_UYKU_SN", "180"))  # bu kadar süre klavye/fare yoksa uyur
+
+
+def uyku_sn():
+    """Bu kadar süre klavye/fare yoksa ahtapot uyur (ayarlar sayfasından)."""
+    return ayarlar.al("uyku_dk") * 60
 # Kare aralığı (sn): boştayken ve uykudayken daha seyrek çizilir, işlemciyi yormasın
 ARALIK = {"bosta": 0.07, "uyuyor": 0.15}
 
@@ -310,7 +316,8 @@ class Kose:
         self.yeni_kose = None  # menüden istenen köşe
         self.kacis_sayisi = 0
         self.son_hata = None
-        self.varsayilan = "gizli"  # iş bitince dönülecek hâl; "bosta" = ahtapot hep ekranda
+        self.varsayilan = "gizli"
+        self.hep_destekli = False  # True: "hep ekranda" ayarı bu süreçte uygulanır (sesli sunucu)  # iş bitince dönülecek hâl; "bosta" = ahtapot hep ekranda
         self.agiz = None  # (başlangıç zamanı, ses zarfı 0..1 dizisi, adım sn): konuşurken ağız bununla oynar
         self.yol_ver = False  # True: başka süreçte ahtapot görünürken kendini gizle (sesli dinleyici)
         self.kayit = None  # hata ayıklama: liste verilirse her an (t, imleç, konum, köşe) eklenir
@@ -447,6 +454,7 @@ class Kose:
         kirp_bitis = 0.0
         son = time.time()
         ist = "gizli"
+        ayar_kose = ayarlar.al("kose")
         while True:
             while u32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
                 u32.TranslateMessage(ctypes.byref(msg))
@@ -454,6 +462,16 @@ class Kose:
             simdi = time.time()
             dt, son = min(0.2, simdi - son), simdi
             try:
+                a = ayarlar.hepsi()  # ayarlar sayfasındaki değişiklikler (saniyede bir yoklanır)
+                if a["kose"] != ayar_kose:
+                    ayar_kose = a["kose"]
+                    self.kose_sec(ayar_kose)
+                if self.hep_destekli:
+                    hedef = "bosta" if a["hep_gorunsun"] else "gizli"
+                    if self.varsayilan != hedef:
+                        self.varsayilan = hedef
+                        if self.istenen in ("gizli", "bosta") and not self.gizle_zamani:
+                            self.istenen = hedef
                 if self.gizle_zamani and simdi >= self.gizle_zamani:
                     self.istenen, self.gizle_zamani = self.varsayilan, None
                 if self.yeni_kose:
@@ -465,7 +483,7 @@ class Kose:
                         kose_yaz(ad)
                         self.xy = list(self._konum(ad))
                 ist = "gizli" if self.kapali else self.istenen
-                if ist == "bosta" and bos_gecen_sn() > UYKU_SN:
+                if ist == "bosta" and bos_gecen_sn() > uyku_sn():
                     ist = "uyuyor"
                 if self.yol_ver and ist not in ("gizli", "konusuyor"):
                     if simdi - yol_kontrol[0] > 0.3:

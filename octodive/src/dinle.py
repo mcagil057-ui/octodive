@@ -17,6 +17,7 @@ import wave
 
 import numpy as np
 
+import ayarlar
 import ses
 
 user32 = ctypes.windll.user32
@@ -43,15 +44,22 @@ def _baska_tus():
 
 def konusma_metni(sonuc: str) -> str:
     """Claude'un cevabını sesli okunacak kısa metne çevirir (Markdown, kod, adres yok; en çok 2 cümle)."""
+    tamam = ayarlar.dil()["tamam"]
     if not sonuc:
-        return "Tamam."
+        return tamam
     s = re.sub(r"```.*?```", " ", sonuc, flags=re.S)
     s = re.sub(r"https?://\S+", " ", s)
     s = re.sub(r"[`*_#>|]", " ", s)
     s = re.sub(r"\s+", " ", s).strip()
     cumleler = re.split(r"(?<=[.!?])\s+", s)
     kisa = " ".join(cumleler[:2])
-    return (kisa[:220].rsplit(" ", 1)[0] + "…") if len(kisa) > 220 else (kisa or "Tamam.")
+    return (kisa[:220].rsplit(" ", 1)[0] + "…") if len(kisa) > 220 else (kisa or tamam)
+
+
+def dil_notu():
+    """Claude'a cevabı seçili dilde vermesini söyleyen kısa ön ek (Türkçe'de gerek yok)."""
+    d = ayarlar.dil()
+    return "" if d["kod"] == "tr" else f"[Cevabını yalnızca {d['claude']} dilinde, düz ve kısa yaz.] "
 
 
 class Dinleyici:
@@ -82,6 +90,10 @@ class Dinleyici:
         while True:
             time.sleep(0.02)
             if not _basili(TUS):
+                continue
+            if not ayarlar.al("sesli_komut"):  # ayarlardan kapatılmış
+                while _basili(TUS):
+                    time.sleep(0.05)
                 continue
             if self.mesgul:  # önceki iş sürüyor: bırakılana kadar bekle
                 while _basili(TUS):
@@ -148,13 +160,13 @@ class Dinleyici:
         if not metin:
             print("[ses] anlaşılmadı", flush=True)
             self._gunluk(kayit)
-            self._soyle("Anlayamadım, bir daha söyler misin?")
+            self._soyle(ayarlar.dil()["anlamadim"])
             return
         print(f'[ses] "{metin}" (yazıya çevirme {stt_sn:.1f} sn)', flush=True)
         self.mesgul = True
         t = time.time()
         try:
-            r = self.komut(metin)
+            r = self.komut(dil_notu() + metin)
         except Exception as e:
             r = {"sonuc": None, "hata": f"{type(e).__name__}: {e}"}
         finally:
@@ -162,7 +174,7 @@ class Dinleyici:
         kayit.update({"komut_sn": round(time.time() - t, 2), "sonuc": r.get("sonuc"), "hata": r.get("hata")})
         self._gunluk(kayit)
         if r.get("hata") and not r.get("sonuc"):
-            self._soyle("Bir sorun çıktı, komutu yapamadım.")
+            self._soyle(ayarlar.dil()["sorun"])
         else:
             self._soyle(konusma_metni(r.get("sonuc")))
 
@@ -170,7 +182,10 @@ class Dinleyici:
         """Cevabı okur; okurken ahtapot görünür kalır ve ağzı sese göre açılıp kapanır."""
         import winsound
         try:
-            veri = ses.wav_yap(metin)
+            veri = ses.wav_yap(metin) if ayarlar.al("sesli_cevap") else None
+            if not veri:  # sesli cevap kapalı ya da bu dilde Windows sesi yok
+                print(f"[ses] cevap (okunmadı): {metin}", flush=True)
+                return
             if self.ahtapot:
                 zarf, adim = ses.zarf(veri)
                 self.ahtapot.agiz = (time.time(), zarf, adim)

@@ -1,4 +1,7 @@
-"""Ses: konuşmayı yazıya çevirme (yerel Whisper) ve sesli cevap (Windows'un Türkçe sesi).
+"""Ses: konuşmayı yazıya çevirme (yerel Whisper) ve sesli cevap (Windows'un sesleri).
+
+Dil ayarlar sayfasından seçilir (ayarlar.dil()): Whisper o dilde dinler, cevap o dilin Windows sesiyle
+okunur. Ses önce Windows OneCore seslerinde (ör. Tolga), yoksa klasik SAPI seslerinde (ör. Zira) aranır.
 
 İnternet ya da API anahtarı gerekmez. Whisper modeli ilk kullanımda bir kez indirilir
 (Hugging Face önbelleği); sonra çevrimdışı çalışır.
@@ -13,6 +16,8 @@ import winsound
 
 import numpy as np
 
+import ayarlar
+
 MODEL = os.environ.get("OCTODIVE_WHISPER", "small")
 ORNEK = 16000  # Whisper 16 kHz mono ister
 PENCERE_SN = float(os.environ.get("OCTODIVE_PENCERE_SN", "10"))  # kodlayıcıya verilen en kısa pencere
@@ -20,12 +25,19 @@ PENCERE_SN = float(os.environ.get("OCTODIVE_PENCERE_SN", "10"))  # kodlayıcıya
 _model = None
 _model_kilit = threading.Lock()
 
-# Whisper'a bağlam: Octodive komutlarında geçen kelimeler doğru yazılsın
-IPUCU = ("Not Defteri'ni aç, Hesap Makinesi, pencereyi kapat, tıkla, yaz, kaydet, "
-         "Chrome, Excel, Word, dosya, klasör, ekran.")
-
-
 _tok = None
+_tok_dil = None
+
+
+def _tokenizer():
+    """Seçili dile göre Whisper tokenizer'ı (dil değişince yeniden kurulur)."""
+    global _tok, _tok_dil
+    dil = ayarlar.al("dil")
+    if _tok is None or _tok_dil != dil:
+        from faster_whisper.tokenizer import Tokenizer
+        _tok = Tokenizer(model().hf_tokenizer, True, task="transcribe", language=dil)
+        _tok_dil = dil
+    return _tok
 
 
 def model():
@@ -33,10 +45,8 @@ def model():
     with _model_kilit:
         if _model is None:
             from faster_whisper import WhisperModel
-            from faster_whisper.tokenizer import Tokenizer
             _model = WhisperModel(MODEL, device="cpu", compute_type="int8",
                                   cpu_threads=max(2, (os.cpu_count() or 4)))
-            _tok = Tokenizer(_model.hf_tokenizer, True, task="transcribe", language="tr")
         return _model
 
 
@@ -93,29 +103,65 @@ def yaziya_cevir(ses: np.ndarray):
     if len(ses) < 0.3 * ORNEK:
         return "", time.time() - t
     m = model()
+    tok = _tokenizer()
+    ipucu = ayarlar.dil()["ipucu"]
     f = m.feature_extractor(ses)
     n = min(3000, max(f.shape[1] + 100, int(PENCERE_SN * 100)))
     n += n % 2
     p = np.zeros((f.shape[0], n), np.float32)
     p[:, :min(n, f.shape[1])] = f[:, :n]
-    istem = [_tok.sot_prev] + _tok.encode(" " + IPUCU) + list(_tok.sot_sequence) + [_tok.no_timestamps]
+    istem = [tok.sot_prev] + tok.encode(" " + ipucu) + list(tok.sot_sequence) + [tok.no_timestamps]
     # max_length istemi (ipucu) de sayar: üstüne sesin süresine göre pay ekle (tekrar döngüsünü de sınırlar)
     uz = min(440, len(istem) + int(len(ses) / ORNEK * 10) + 20)
     r = m.model.generate(ctranslate2.StorageView.from_array(p[None]), [istem], beam_size=1,
                          max_length=uz, suppress_blank=True)
-    metin = _tok.decode([i for i in r[0].sequences_ids[0] if i < _tok.eot]).strip()
+    metin = tok.decode([i for i in r[0].sequences_ids[0] if i < tok.eot]).strip()
     return _tekrari_kes(metin), time.time() - t
 
 
-# --- sesli cevap: Windows OneCore Türkçe ses (Tolga) ---
-def _sentezle(metin: str) -> bytes:
+# --- sesli cevap: Windows sesleri (OneCore, yoksa SAPI) ---
+def sesler():
+    """Yüklü Windows sesleri: [{"ad", "dil" (ör. "tr-TR"), "tur": "onecore"|"sapi"}]."""
+    out = []
+    try:
+        from winsdk.windows.media.speechsynthesis import SpeechSynthesizer
+        for v in SpeechSynthesizer.all_voices:
+            out.append({"ad": v.display_name, "dil": v.language, "tur": "onecore"})
+    except Exception:
+        pass
+    try:
+        import locale
+        import comtypes
+        import comtypes.client as cc
+        comtypes.CoInitialize()
+        sp = cc.CreateObject("SAPI.SpVoice")
+        for tok in sp.GetVoices():
+            kod = tok.GetAttribute("Language").split(";")[0]
+            dil = locale.windows_locale.get(int(kod, 16), "").replace("_", "-")
+            ad = tok.GetDescription()
+            if not any(s["ad"].split()[-1] in ad for s in out):  # aynı ses iki yerde görünmesin
+                out.append({"ad": ad, "dil": dil, "tur": "sapi"})
+    except Exception:
+        pass
+    return out
+
+
+def ses_sec(dil=None):
+    """Seçili dil için yüklü ses (yoksa None)."""
+    dil = (dil or ayarlar.al("dil")).lower()
+    adaylar = [s for s in sesler() if s["dil"].lower().split("-")[0] == dil]
+    adaylar.sort(key=lambda s: s["tur"] != "onecore")  # OneCore sesleri daha doğal
+    return adaylar[0] if adaylar else None
+
+
+def _onecore(metin, ad):
     from winsdk.windows.media.speechsynthesis import SpeechSynthesizer
     from winsdk.windows.storage.streams import DataReader
 
     async def _is():
         s = SpeechSynthesizer()
         for v in SpeechSynthesizer.all_voices:
-            if v.language.lower().startswith("tr"):
+            if v.display_name == ad:
                 s.voice = v
                 break
         akis = await s.synthesize_text_to_stream_async(metin)
@@ -127,6 +173,39 @@ def _sentezle(metin: str) -> bytes:
         return bytes(tampon)
 
     return asyncio.run(_is())
+
+
+def _sapi(metin, ad):
+    import comtypes
+    import comtypes.client as cc
+    comtypes.CoInitialize()
+    sp = cc.CreateObject("SAPI.SpVoice")
+    for tok in sp.GetVoices():
+        if tok.GetDescription() == ad:
+            sp.Voice = tok
+            break
+    akis = cc.CreateObject("SAPI.SpMemoryStream")
+    bicim = cc.CreateObject("SAPI.SpAudioFormat")
+    bicim.Type = 22  # SAFT22kHz16BitMono
+    akis.Format = bicim
+    sp.AudioOutputStream = akis
+    sp.Speak(metin)
+    ham = bytes(akis.GetData())
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(22050)
+        w.writeframes(ham)
+    return b.getvalue()
+
+
+def _sentezle(metin: str):
+    """Seçili dilin sesiyle WAV baytları; o dilde ses yüklü değilse None."""
+    s = ses_sec()
+    if not s:
+        return None
+    return (_onecore if s["tur"] == "onecore" else _sapi)(metin, s["ad"])
 
 
 def wav_yap(metin: str) -> bytes:
@@ -160,9 +239,11 @@ def zarf(veri: bytes, adim=0.04):
 
 
 def konus(metin: str, bekle=False):
-    """Metni Türkçe sesle okur. Varsayılan: arka planda (bekletmez)."""
-    if metin:
-        _cal(_sentezle(metin), bekle)
+    """Metni seçili dilin sesiyle okur (sesli cevap kapalıysa ya da ses yoksa okumaz)."""
+    if metin and ayarlar.al("sesli_cevap"):
+        veri = _sentezle(metin)
+        if veri:
+            _cal(veri, bekle)
 
 
 def _ton(frekanslar, sure=0.07, ses_duzeyi=0.25) -> bytes:
