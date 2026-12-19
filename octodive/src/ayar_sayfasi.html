@@ -3,24 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Octodive ayarları</title>
+<title>Octodive</title>
 <link rel="icon" href="/simge.png">
 <style>
   :root {
     --zemin: #F4F8FB; --kart: #FFFFFF; --yazi: #1E3A5F; --soluk: #5B7189; --cizgi: #DCE6EE;
-    --vurgu: #3E9BD6; --vurgu-acik: #E3F2FC; --yesil: #2FBF71; --turuncu: #E08A1E;
+    --vurgu: #3E9BD6; --vurgu-acik: #E3F2FC; --yesil: #2FBF71;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--zemin); color: var(--yazi);
          font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
-  main { max-width: 620px; margin: 0 auto; padding: 32px 20px 48px; }
-  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; }
   header img { width: 56px; height: 56px; }
+  .baslik { flex: 1; min-width: 200px; }
   h1 { font-size: 22px; margin: 0; }
-  header p { margin: 2px 0 0; color: var(--soluk); font-size: 14px; }
-  .durum { margin-left: auto; font-size: 13px; color: var(--soluk); min-width: 90px; text-align: right; }
+  .baslik p { margin: 2px 0 0; color: var(--soluk); font-size: 14px; }
+  .durum { display: block; min-height: 20px; font-size: 13px; color: var(--soluk); }
   .durum.tamam { color: var(--yesil); }
   .durum.hata { color: #C0392B; }
+  .sayfa-dili { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soluk); }
+  .sayfa-dili svg { flex: none; }
+  .sayfa-dili select { min-width: 0; padding: 4px 8px; font-size: 13px; }
   section { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px;
             padding: 4px 20px; margin-bottom: 18px; }
   h2 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--soluk);
@@ -42,10 +46,10 @@
   /* kaydırıcı */
   .kaydir { display: flex; align-items: center; gap: 10px; flex: none; }
   input[type=range] { width: 160px; accent-color: var(--vurgu); }
-  .deger { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; color: var(--soluk); font-size: 14px; }
-  /* köşe seçici: ekran resmi */
+  .deger { min-width: 64px; text-align: end; font-variant-numeric: tabular-nums; color: var(--soluk); font-size: 14px; }
+  /* köşe seçici: ekran resmi (köşeler gerçek ekrandaki gibi; sağdan sola dillerde de çevrilmez) */
   .ekran { position: relative; width: 132px; height: 84px; border: 2px solid var(--yazi); border-radius: 8px;
-           background: var(--vurgu-acik); flex: none; }
+           background: var(--vurgu-acik); flex: none; direction: ltr; }
   .ekran::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 36px; height: 8px;
                   transform: translateX(-50%); border-radius: 0 0 4px 4px; background: var(--yazi); }
   .ekran button { position: absolute; width: 30px; height: 30px; border: 0; border-radius: 50%; cursor: pointer;
@@ -56,7 +60,6 @@
   .ekran button:focus-visible { outline: 2px solid var(--vurgu); }
   [data-kose=sol-ust] { left: 2px; top: 2px; } [data-kose=sag-ust] { right: 2px; top: 2px; }
   [data-kose=sol-alt] { left: 2px; bottom: 2px; } [data-kose=sag-alt] { right: 2px; bottom: 2px; }
-  /* dil */
   select { font: inherit; color: var(--yazi); padding: 7px 10px; border: 1px solid var(--cizgi); border-radius: 8px;
            background: #fff; min-width: 170px; }
   .dugme { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--vurgu);
@@ -68,6 +71,7 @@
   .not.bilgi { background: var(--vurgu-acik); color: var(--yazi); }
   .gizli { display: none; }
   footer { color: var(--soluk); font-size: 13px; text-align: center; }
+  footer code { font-family: inherit; direction: ltr; unicode-bidi: embed; }
   kbd { font: 12px "Segoe UI"; border: 1px solid var(--cizgi); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fff; }
 </style>
 </head>
@@ -75,77 +79,282 @@
 <main>
   <header>
     <img src="/simge.png" alt="">
-    <div>
-      <h1>Octodive ayarları</h1>
-      <p>Değişiklikler hemen kaydedilir ve uygulanır.</p>
+    <div class="baslik">
+      <h1 data-m="baslik"></h1>
+      <p data-m="alt"></p>
+      <span class="durum" id="durum" role="status" aria-live="polite"></span>
     </div>
-    <div class="durum" id="durum" role="status" aria-live="polite"></div>
+    <label class="sayfa-dili">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+      <span data-m="sayfa_dili"></span>
+      <select id="sayfa_dili"></select>
+    </label>
   </header>
 
   <section>
-    <h2>Ahtapot</h2>
+    <h2 data-m="ahtapot"></h2>
     <div class="satir">
-      <label class="etiket" for="hep_gorunsun"><b>Hep ekranda dursun</b>
-        <span>Hızlı mod açıkken boşta da köşede bekler. Kapalıysa yalnızca iş yaparken görünür.</span></label>
+      <label class="etiket" for="hep_gorunsun"><b data-m="hep_b"></b><span data-m="hep_s"></span></label>
       <span class="anahtar"><input type="checkbox" id="hep_gorunsun" role="switch"><i></i></span>
     </div>
     <div class="satir">
-      <label class="etiket" for="uyku_dk"><b>Uyuma süresi</b>
-        <span>Klavye ve fareye bu kadar süre dokunmazsan gözlerini kapatıp uyur.</span></label>
+      <label class="etiket" for="uyku_dk"><b data-m="uyku_b"></b><span data-m="uyku_s"></span></label>
       <span class="kaydir"><input type="range" id="uyku_dk" min="0.5" max="30" step="0.5"><span class="deger" id="uyku_dk_d"></span></span>
     </div>
     <div class="satir">
-      <div class="etiket"><b>Köşe</b>
-        <span>İmleci yaklaştırınca yine kaçar; burada seçtiğin köşe başlangıç yeridir.</span></div>
-      <div class="ekran" role="group" aria-label="Köşe">
-        <button data-kose="sol-ust" aria-label="Sol üst"></button>
-        <button data-kose="sag-ust" aria-label="Sağ üst"></button>
-        <button data-kose="sol-alt" aria-label="Sol alt"></button>
-        <button data-kose="sag-alt" aria-label="Sağ alt"></button>
+      <div class="etiket"><b data-m="kose_b"></b><span data-m="kose_s"></span></div>
+      <div class="ekran" role="group" id="ekran">
+        <button data-kose="sol-ust"></button>
+        <button data-kose="sag-ust"></button>
+        <button data-kose="sol-alt"></button>
+        <button data-kose="sag-alt"></button>
       </div>
     </div>
     <div class="satir">
-      <label class="etiket" for="boy"><b>Boyut</b>
-        <span>Octodive yeniden başlatılınca geçer.</span></label>
+      <label class="etiket" for="boy"><b data-m="boy_b"></b><span data-m="boy_s"></span></label>
       <span class="kaydir"><input type="range" id="boy" min="70" max="220" step="10"><span class="deger" id="boy_d"></span></span>
     </div>
   </section>
 
   <section>
-    <h2>Ses ve dil</h2>
+    <h2 data-m="ses_dil"></h2>
     <div class="satir">
-      <label class="etiket" for="dil"><b>Konuşma dili</b>
-        <span>Octodive seni bu dilde dinler ve bu dilde cevap verir. Listede bu bilgisayarda sesi yüklü olan diller de var.</span></label>
+      <label class="etiket" for="dil"><b data-m="dil_b"></b><span data-m="dil_s"></span></label>
       <select id="dil"></select>
     </div>
     <div class="satir">
-      <label class="etiket" for="ses"><b>Ses</b>
-        <span>Bu bilgisayarda o dil için yüklü Windows sesleri.</span></label>
+      <label class="etiket" for="ses"><b data-m="ses_b"></b><span data-m="ses_s"></span></label>
       <select id="ses"></select>
-      <button class="dugme" id="dene" type="button">Dinle</button>
+      <button class="dugme" id="dene" type="button" data-m="dinle"></button>
     </div>
     <p class="not uyari gizli" id="ses_yok"></p>
     <p class="not bilgi gizli" id="ek_dil"></p>
     <div class="satir">
-      <label class="etiket" for="sesli_komut"><b>Sesli komut</b>
-        <span><kbd>Sağ Ctrl</kbd> tuşuna basılı tutup konuşarak komut verirsin.</span></label>
+      <label class="etiket" for="sesli_komut"><b data-m="komut_b"></b><span id="komut_s"></span></label>
       <span class="anahtar"><input type="checkbox" id="sesli_komut" role="switch"><i></i></span>
     </div>
     <div class="satir">
-      <label class="etiket" for="sesli_cevap"><b>Sesli cevap</b>
-        <span>Kapalıysa cevabı sesli okumaz.</span></label>
+      <label class="etiket" for="sesli_cevap"><b data-m="cevap_b"></b><span data-m="cevap_s"></span></label>
       <span class="anahtar"><input type="checkbox" id="sesli_cevap" role="switch"><i></i></span>
     </div>
   </section>
 
-  <footer>Ayarlar bu bilgisayarda saklanır: %LOCALAPPDATA%\octodive\ayarlar.json</footer>
+  <footer><span data-m="alt_bilgi"></span> <code>%LOCALAPPDATA%\octodive\ayarlar.json</code></footer>
 </main>
 
 <script>
 const ANAHTAR = "__ANAHTAR__";
+const DILLER = { tr: "Türkçe", en: "English", de: "Deutsch", fr: "Français", es: "Español", it: "Italiano", ru: "Русский", ar: "العربية" };
+const SAGDAN_SOLA = ["ar"];
+
+// Sayfa metinleri. {dil}, {ses}, {tus} yer tutucudur.
+const M = {
+  tr: {
+    baslik: "Octodive ayarları", alt: "Değişiklikler hemen kaydedilir ve uygulanır.", sayfa_dili: "Sayfa dili",
+    ahtapot: "Ahtapot",
+    hep_b: "Hep ekranda dursun", hep_s: "Hızlı mod açıkken boşta da köşede bekler. Kapalıysa yalnızca iş yaparken görünür.",
+    uyku_b: "Uyuma süresi", uyku_s: "Klavye ve fareye bu kadar süre dokunmazsan gözlerini kapatıp uyur.",
+    kose_b: "Köşe", kose_s: "İmleci yaklaştırınca yine kaçar; burada seçtiğin köşe başlangıç yeridir.",
+    sol_ust: "Sol üst", sag_ust: "Sağ üst", sol_alt: "Sol alt", sag_alt: "Sağ alt",
+    boy_b: "Boyut", boy_s: "Octodive yeniden başlatılınca geçer.",
+    ses_dil: "Ses ve dil",
+    dil_b: "Konuşma dili", dil_s: "Octodive seni bu dilde dinler ve bu dilde cevap verir. Listede bu bilgisayarda sesi yüklü olan diller de var.",
+    ses_b: "Ses", ses_s: "Bu bilgisayarda o dil için yüklü Windows sesleri.", dinle: "Dinle",
+    komut_b: "Sesli komut", komut_s: "{tus} tuşuna basılı tutup konuşarak komut verirsin.", tus: "Sağ Ctrl",
+    cevap_b: "Sesli cevap", cevap_s: "Kapalıysa cevabı sesli okumaz.",
+    alt_bilgi: "Ayarlar bu bilgisayarda saklanır:",
+    kaydediliyor: "Kaydediliyor…", kaydedildi: "Kaydedildi ✓", kaydedilemedi: "Kaydedilemedi",
+    ulasilamadi: "Octodive'a ulaşılamadı", calinamadi: "Çalınamadı", ses_onek: "Ses: ",
+    otomatik: "Otomatik ({ses})", ses_yok_kutu: "Yüklü ses yok", ses_yok_ek: " (ses yok)",
+    ses_yok_uyari: "{dil} için bu bilgisayarda Windows sesi yüklü değil: Octodive bu dilde dinler ve yazar ama sesli okuyamaz. Eklemek için Windows Ayarlar → Zaman ve dil → Konuşma → Ses ekle; sonra bu sayfayı yenile.",
+    ek_dil: "{dil} bu bilgisayardaki sesten eklendi. Octodive bu dilde dinler ve Claude bu dilde cevap verir; \"Hazırım\" gibi birkaç kısa sabit cümle İngilizce kalır.",
+    ses_yok: "Bu dil için Windows sesi yüklü değil.", sn: "sn", dk: "dk",
+  },
+  en: {
+    baslik: "Octodive settings", alt: "Changes are saved and applied right away.", sayfa_dili: "Page language",
+    ahtapot: "Octopus",
+    hep_b: "Always on screen", hep_s: "In fast mode it waits in the corner even when idle. When off, it only appears while working.",
+    uyku_b: "Sleep after", uyku_s: "If you don't touch the keyboard or mouse for this long, it closes its eyes and sleeps.",
+    kose_b: "Corner", kose_s: "It still runs away when the cursor comes close; the corner you pick here is where it starts.",
+    sol_ust: "Top left", sag_ust: "Top right", sol_alt: "Bottom left", sag_alt: "Bottom right",
+    boy_b: "Size", boy_s: "Takes effect when Octodive restarts.",
+    ses_dil: "Voice and language",
+    dil_b: "Spoken language", dil_s: "Octodive listens to you and answers in this language. The list also includes languages that have a voice installed on this computer.",
+    ses_b: "Voice", ses_s: "Windows voices installed on this computer for that language.", dinle: "Listen",
+    komut_b: "Voice commands", komut_s: "Hold {tus} and speak to give a command.", tus: "Right Ctrl",
+    cevap_b: "Spoken replies", cevap_s: "When off, replies are not read aloud.",
+    alt_bilgi: "Settings are stored on this computer:",
+    kaydediliyor: "Saving…", kaydedildi: "Saved ✓", kaydedilemedi: "Could not save",
+    ulasilamadi: "Can't reach Octodive", calinamadi: "Could not play", ses_onek: "Voice: ",
+    otomatik: "Automatic ({ses})", ses_yok_kutu: "No voice installed", ses_yok_ek: " (no voice)",
+    ses_yok_uyari: "No Windows voice for {dil} is installed on this computer: Octodive will listen and write in this language but can't speak it. To add one, open Windows Settings → Time & Language and add a voice, then reload this page.",
+    ek_dil: "{dil} was added from a voice on this computer. Octodive listens in this language and Claude answers in it; a few short fixed phrases such as \"Ready\" stay in English.",
+    ses_yok: "No Windows voice is installed for this language.", sn: "s", dk: "min",
+  },
+  de: {
+    baslik: "Octodive-Einstellungen", alt: "Änderungen werden sofort gespeichert und übernommen.", sayfa_dili: "Sprache der Seite",
+    ahtapot: "Oktopus",
+    hep_b: "Immer sichtbar", hep_s: "Im Schnellmodus wartet er auch im Leerlauf in der Ecke. Wenn aus, erscheint er nur bei der Arbeit.",
+    uyku_b: "Schlafen nach", uyku_s: "Wenn du Tastatur und Maus so lange nicht berührst, schließt er die Augen und schläft.",
+    kose_b: "Ecke", kose_s: "Er weicht dem Mauszeiger weiterhin aus; die hier gewählte Ecke ist sein Startplatz.",
+    sol_ust: "Oben links", sag_ust: "Oben rechts", sol_alt: "Unten links", sag_alt: "Unten rechts",
+    boy_b: "Größe", boy_s: "Wird nach einem Neustart von Octodive übernommen.",
+    ses_dil: "Stimme und Sprache",
+    dil_b: "Gesprochene Sprache", dil_s: "Octodive hört dir in dieser Sprache zu und antwortet in ihr. Die Liste enthält auch Sprachen, für die auf diesem Computer eine Stimme installiert ist.",
+    ses_b: "Stimme", ses_s: "Auf diesem Computer installierte Windows-Stimmen für diese Sprache.", dinle: "Anhören",
+    komut_b: "Sprachbefehle", komut_s: "Halte {tus} gedrückt und sprich, um einen Befehl zu geben.", tus: "Strg rechts",
+    cevap_b: "Gesprochene Antworten", cevap_s: "Wenn aus, werden Antworten nicht vorgelesen.",
+    alt_bilgi: "Die Einstellungen werden auf diesem Computer gespeichert:",
+    kaydediliyor: "Wird gespeichert…", kaydedildi: "Gespeichert ✓", kaydedilemedi: "Speichern fehlgeschlagen",
+    ulasilamadi: "Octodive ist nicht erreichbar", calinamadi: "Wiedergabe fehlgeschlagen", ses_onek: "Stimme: ",
+    otomatik: "Automatisch ({ses})", ses_yok_kutu: "Keine Stimme installiert", ses_yok_ek: " (keine Stimme)",
+    ses_yok_uyari: "Für {dil} ist auf diesem Computer keine Windows-Stimme installiert: Octodive hört und schreibt in dieser Sprache, kann sie aber nicht sprechen. Füge in den Windows-Einstellungen unter „Zeit und Sprache“ eine Stimme hinzu und lade diese Seite dann neu.",
+    ek_dil: "{dil} wurde anhand einer Stimme auf diesem Computer hinzugefügt. Octodive hört in dieser Sprache zu und Claude antwortet in ihr; einige kurze feste Sätze wie „Ready“ bleiben Englisch.",
+    ses_yok: "Für diese Sprache ist keine Windows-Stimme installiert.", sn: "s", dk: "min",
+  },
+  fr: {
+    baslik: "Réglages d'Octodive", alt: "Les modifications sont enregistrées et appliquées immédiatement.", sayfa_dili: "Langue de la page",
+    ahtapot: "Pieuvre",
+    hep_b: "Toujours à l'écran", hep_s: "En mode rapide, elle attend dans le coin même au repos. Désactivé, elle n'apparaît que pendant le travail.",
+    uyku_b: "Mise en veille après", uyku_s: "Si vous ne touchez ni le clavier ni la souris pendant ce temps, elle ferme les yeux et s'endort.",
+    kose_b: "Coin", kose_s: "Elle s'enfuit toujours quand le curseur approche ; le coin choisi ici est sa position de départ.",
+    sol_ust: "En haut à gauche", sag_ust: "En haut à droite", sol_alt: "En bas à gauche", sag_alt: "En bas à droite",
+    boy_b: "Taille", boy_s: "Prise en compte au redémarrage d'Octodive.",
+    ses_dil: "Voix et langue",
+    dil_b: "Langue parlée", dil_s: "Octodive vous écoute et vous répond dans cette langue. La liste inclut aussi les langues dont une voix est installée sur cet ordinateur.",
+    ses_b: "Voix", ses_s: "Voix Windows installées sur cet ordinateur pour cette langue.", dinle: "Écouter",
+    komut_b: "Commandes vocales", komut_s: "Maintenez {tus} enfoncée et parlez pour donner une commande.", tus: "Ctrl droite",
+    cevap_b: "Réponses vocales", cevap_s: "Désactivé, les réponses ne sont pas lues à voix haute.",
+    alt_bilgi: "Les réglages sont enregistrés sur cet ordinateur :",
+    kaydediliyor: "Enregistrement…", kaydedildi: "Enregistré ✓", kaydedilemedi: "Échec de l'enregistrement",
+    ulasilamadi: "Octodive est injoignable", calinamadi: "Lecture impossible", ses_onek: "Voix : ",
+    otomatik: "Automatique ({ses})", ses_yok_kutu: "Aucune voix installée", ses_yok_ek: " (pas de voix)",
+    ses_yok_uyari: "Aucune voix Windows pour {dil} n'est installée sur cet ordinateur : Octodive écoute et écrit dans cette langue mais ne peut pas la parler. Ajoutez une voix dans les Paramètres Windows, section « Heure et langue », puis rechargez cette page.",
+    ek_dil: "{dil} a été ajouté grâce à une voix de cet ordinateur. Octodive écoute dans cette langue et Claude y répond ; quelques courtes phrases fixes comme « Ready » restent en anglais.",
+    ses_yok: "Aucune voix Windows n'est installée pour cette langue.", sn: "s", dk: "min",
+  },
+  es: {
+    baslik: "Ajustes de Octodive", alt: "Los cambios se guardan y se aplican al instante.", sayfa_dili: "Idioma de la página",
+    ahtapot: "Pulpo",
+    hep_b: "Siempre en pantalla", hep_s: "En modo rápido espera en la esquina aunque esté inactivo. Si está desactivado, solo aparece mientras trabaja.",
+    uyku_b: "Dormir tras", uyku_s: "Si no tocas el teclado ni el ratón durante este tiempo, cierra los ojos y se duerme.",
+    kose_b: "Esquina", kose_s: "Sigue huyendo cuando acercas el cursor; la esquina que elijas aquí es donde empieza.",
+    sol_ust: "Arriba a la izquierda", sag_ust: "Arriba a la derecha", sol_alt: "Abajo a la izquierda", sag_alt: "Abajo a la derecha",
+    boy_b: "Tamaño", boy_s: "Se aplica al reiniciar Octodive.",
+    ses_dil: "Voz e idioma",
+    dil_b: "Idioma hablado", dil_s: "Octodive te escucha y te responde en este idioma. La lista también incluye idiomas con una voz instalada en este equipo.",
+    ses_b: "Voz", ses_s: "Voces de Windows instaladas en este equipo para ese idioma.", dinle: "Escuchar",
+    komut_b: "Comandos de voz", komut_s: "Mantén pulsada {tus} y habla para dar una orden.", tus: "Ctrl derecha",
+    cevap_b: "Respuestas habladas", cevap_s: "Si está desactivado, las respuestas no se leen en voz alta.",
+    alt_bilgi: "Los ajustes se guardan en este equipo:",
+    kaydediliyor: "Guardando…", kaydedildi: "Guardado ✓", kaydedilemedi: "No se pudo guardar",
+    ulasilamadi: "No se puede conectar con Octodive", calinamadi: "No se pudo reproducir", ses_onek: "Voz: ",
+    otomatik: "Automática ({ses})", ses_yok_kutu: "No hay voces instaladas", ses_yok_ek: " (sin voz)",
+    ses_yok_uyari: "No hay ninguna voz de Windows para {dil} instalada en este equipo: Octodive escucha y escribe en este idioma, pero no puede hablarlo. Añade una voz en la Configuración de Windows, en «Hora e idioma», y vuelve a cargar esta página.",
+    ek_dil: "{dil} se añadió a partir de una voz de este equipo. Octodive escucha en este idioma y Claude responde en él; algunas frases fijas cortas como «Ready» quedan en inglés.",
+    ses_yok: "No hay ninguna voz de Windows instalada para este idioma.", sn: "s", dk: "min",
+  },
+  it: {
+    baslik: "Impostazioni di Octodive", alt: "Le modifiche vengono salvate e applicate subito.", sayfa_dili: "Lingua della pagina",
+    ahtapot: "Polpo",
+    hep_b: "Sempre sullo schermo", hep_s: "In modalità rapida resta nell'angolo anche quando è inattivo. Se disattivato, appare solo mentre lavora.",
+    uyku_b: "Dorme dopo", uyku_s: "Se non tocchi tastiera e mouse per questo tempo, chiude gli occhi e si addormenta.",
+    kose_b: "Angolo", kose_s: "Scappa comunque quando avvicini il cursore; l'angolo scelto qui è il punto di partenza.",
+    sol_ust: "In alto a sinistra", sag_ust: "In alto a destra", sol_alt: "In basso a sinistra", sag_alt: "In basso a destra",
+    boy_b: "Dimensione", boy_s: "Si applica al riavvio di Octodive.",
+    ses_dil: "Voce e lingua",
+    dil_b: "Lingua parlata", dil_s: "Octodive ti ascolta e ti risponde in questa lingua. L'elenco include anche le lingue con una voce installata su questo computer.",
+    ses_b: "Voce", ses_s: "Voci di Windows installate su questo computer per quella lingua.", dinle: "Ascolta",
+    komut_b: "Comandi vocali", komut_s: "Tieni premuto {tus} e parla per dare un comando.", tus: "Ctrl destro",
+    cevap_b: "Risposte vocali", cevap_s: "Se disattivato, le risposte non vengono lette ad alta voce.",
+    alt_bilgi: "Le impostazioni sono salvate su questo computer:",
+    kaydediliyor: "Salvataggio…", kaydedildi: "Salvato ✓", kaydedilemedi: "Impossibile salvare",
+    ulasilamadi: "Octodive non è raggiungibile", calinamadi: "Impossibile riprodurre", ses_onek: "Voce: ",
+    otomatik: "Automatica ({ses})", ses_yok_kutu: "Nessuna voce installata", ses_yok_ek: " (nessuna voce)",
+    ses_yok_uyari: "Su questo computer non è installata nessuna voce di Windows per {dil}: Octodive ascolta e scrive in questa lingua ma non può parlarla. Aggiungi una voce nelle Impostazioni di Windows, in «Data/ora e lingua», poi ricarica questa pagina.",
+    ek_dil: "{dil} è stata aggiunta grazie a una voce di questo computer. Octodive ascolta in questa lingua e Claude risponde in essa; alcune brevi frasi fisse come «Ready» restano in inglese.",
+    ses_yok: "Per questa lingua non è installata nessuna voce di Windows.", sn: "s", dk: "min",
+  },
+  ru: {
+    baslik: "Настройки Octodive", alt: "Изменения сохраняются и применяются сразу.", sayfa_dili: "Язык страницы",
+    ahtapot: "Осьминог",
+    hep_b: "Всегда на экране", hep_s: "В быстром режиме он ждёт в углу, даже когда ничего не делает. Если выключено, появляется только во время работы.",
+    uyku_b: "Засыпает через", uyku_s: "Если столько времени не трогать клавиатуру и мышь, он закрывает глаза и засыпает.",
+    kose_b: "Угол", kose_s: "Он по-прежнему убегает от курсора; выбранный здесь угол — его начальное место.",
+    sol_ust: "Слева вверху", sag_ust: "Справа вверху", sol_alt: "Слева внизу", sag_alt: "Справа внизу",
+    boy_b: "Размер", boy_s: "Применится после перезапуска Octodive.",
+    ses_dil: "Голос и язык",
+    dil_b: "Язык общения", dil_s: "Octodive слушает вас и отвечает на этом языке. В списке также есть языки, для которых на этом компьютере установлен голос.",
+    ses_b: "Голос", ses_s: "Голоса Windows для этого языка, установленные на компьютере.", dinle: "Прослушать",
+    komut_b: "Голосовые команды", komut_s: "Удерживайте {tus} и говорите, чтобы отдать команду.", tus: "правый Ctrl",
+    cevap_b: "Голосовые ответы", cevap_s: "Если выключено, ответы не зачитываются вслух.",
+    alt_bilgi: "Настройки хранятся на этом компьютере:",
+    kaydediliyor: "Сохранение…", kaydedildi: "Сохранено ✓", kaydedilemedi: "Не удалось сохранить",
+    ulasilamadi: "Нет связи с Octodive", calinamadi: "Не удалось воспроизвести", ses_onek: "Голос: ",
+    otomatik: "Автоматически ({ses})", ses_yok_kutu: "Нет установленных голосов", ses_yok_ek: " (нет голоса)",
+    ses_yok_uyari: "Для языка «{dil}» на этом компьютере не установлен голос Windows: Octodive слушает и пишет на этом языке, но не может на нём говорить. Добавьте голос в параметрах Windows, раздел «Время и язык», затем обновите эту страницу.",
+    ek_dil: "Язык «{dil}» добавлен по голосу, установленному на этом компьютере. Octodive слушает на этом языке, и Claude отвечает на нём; несколько коротких фраз вроде «Ready» остаются на английском.",
+    ses_yok: "Для этого языка не установлен голос Windows.", sn: "с", dk: "мин",
+  },
+  ar: {
+    baslik: "إعدادات Octodive", alt: "تُحفظ التغييرات وتُطبَّق فورًا.", sayfa_dili: "لغة الصفحة",
+    ahtapot: "الأخطبوط",
+    hep_b: "يبقى دائمًا على الشاشة", hep_s: "في الوضع السريع ينتظر في الزاوية حتى عندما لا يعمل. إذا أُوقف، لا يظهر إلا أثناء العمل.",
+    uyku_b: "ينام بعد", uyku_s: "إذا لم تلمس لوحة المفاتيح والفأرة طوال هذه المدة، يغمض عينيه وينام.",
+    kose_b: "الزاوية", kose_s: "يبقى يهرب عند اقتراب المؤشر؛ الزاوية التي تختارها هنا هي مكان بدايته.",
+    sol_ust: "أعلى اليسار", sag_ust: "أعلى اليمين", sol_alt: "أسفل اليسار", sag_alt: "أسفل اليمين",
+    boy_b: "الحجم", boy_s: "يُطبَّق عند إعادة تشغيل Octodive.",
+    ses_dil: "الصوت واللغة",
+    dil_b: "لغة التحدث", dil_s: "يستمع إليك Octodive ويجيبك بهذه اللغة. تتضمن القائمة أيضًا اللغات التي لها صوت مثبَّت على هذا الحاسوب.",
+    ses_b: "الصوت", ses_s: "أصوات Windows المثبَّتة على هذا الحاسوب لهذه اللغة.", dinle: "استمع",
+    komut_b: "الأوامر الصوتية", komut_s: "اضغط مطولًا على {tus} وتحدث لإعطاء أمر.", tus: "Ctrl الأيمن",
+    cevap_b: "الردود الصوتية", cevap_s: "إذا أُوقفت، لا تُقرأ الردود بصوت عالٍ.",
+    alt_bilgi: "تُحفظ الإعدادات على هذا الحاسوب:",
+    kaydediliyor: "جارٍ الحفظ…", kaydedildi: "تم الحفظ ✓", kaydedilemedi: "تعذّر الحفظ",
+    ulasilamadi: "تعذّر الوصول إلى Octodive", calinamadi: "تعذّر التشغيل", ses_onek: "الصوت: ",
+    otomatik: "تلقائي ({ses})", ses_yok_kutu: "لا يوجد صوت مثبَّت", ses_yok_ek: " (بلا صوت)",
+    ses_yok_uyari: "لا يوجد صوت Windows مثبَّت للغة {dil} على هذا الحاسوب: يستمع Octodive ويكتب بهذه اللغة لكنه لا يستطيع نطقها. أضف صوتًا من إعدادات Windows ضمن «الوقت واللغة» ثم أعد تحميل هذه الصفحة.",
+    ek_dil: "أُضيفت {dil} بفضل صوت مثبَّت على هذا الحاسوب. يستمع Octodive بهذه اللغة ويجيب Claude بها؛ تبقى بعض العبارات القصيرة الثابتة مثل «Ready» بالإنجليزية.",
+    ses_yok: "لا يوجد صوت Windows مثبَّت لهذه اللغة.", sn: "ث", dk: "د",
+  },
+};
+
 const $ = (id) => document.getElementById(id);
 let diller = [];
+let ayar = null;
+let sayfaDili = "tr";
 let durumZaman = null;
+
+function m(anahtar, yer) {
+  let s = (M[sayfaDili] && M[sayfaDili][anahtar]) || M.tr[anahtar] || anahtar;
+  for (const k in yer || {}) s = s.split("{" + k + "}").join(yer[k]);
+  return s;
+}
+
+function tarayiciDili() {
+  for (const d of navigator.languages || [navigator.language || "tr"]) {
+    const k = String(d).toLowerCase().split("-")[0];
+    if (M[k]) return k;
+  }
+  return "tr";
+}
+
+// Sayfadaki tüm metinleri seçili sayfa diline çevirir
+function metinleriYaz() {
+  document.documentElement.lang = sayfaDili;
+  document.documentElement.dir = SAGDAN_SOLA.includes(sayfaDili) ? "rtl" : "ltr";
+  document.title = m("baslik");
+  document.querySelectorAll("[data-m]").forEach((el) => { el.textContent = m(el.dataset.m); });
+  document.querySelectorAll("#ekran button").forEach((b) => b.setAttribute("aria-label", m(b.dataset.kose.replace("-", "_"))));
+  $("ekran").setAttribute("aria-label", m("kose_b"));
+  // "{tus} tuşuna basılı tut…": tuş adı <kbd> içinde
+  const [once, sonra] = m("komut_s").split("{tus}");
+  const k = document.createElement("kbd");
+  k.textContent = m("tus");
+  $("komut_s").replaceChildren(once || "", k, sonra || "");
+  if (ayar) { dilListesi(); goster(ayar); }
+}
 
 function durum(metin, tur) {
   const d = $("durum");
@@ -167,14 +376,27 @@ async function istek(yol, govde) {
 
 function sureYazi(dk) {
   dk = Number(dk);
-  return dk < 1 ? Math.round(dk * 60) + " sn" : (Number.isInteger(dk) ? dk : dk.toFixed(1).replace(".", ",")) + " dk";
+  const sayi = (x) => x.toLocaleString(sayfaDili, { maximumFractionDigits: 1 });
+  return dk < 1 ? sayi(Math.round(dk * 60)) + " " + m("sn") : sayi(dk) + " " + m("dk");
+}
+
+function dilListesi() {
+  const sec = $("dil");
+  sec.replaceChildren();
+  for (const d of diller) {
+    const o = document.createElement("option");
+    o.value = d.kod;
+    o.textContent = d.ad + (d.sesler.length ? "" : m("ses_yok_ek"));
+    sec.appendChild(o);
+  }
 }
 
 function goster(a) {
+  ayar = a;
   for (const k of ["hep_gorunsun", "sesli_komut", "sesli_cevap"]) $(k).checked = !!a[k];
   $("uyku_dk").value = a.uyku_dk; $("uyku_dk_d").textContent = sureYazi(a.uyku_dk);
   $("boy").value = a.boy; $("boy_d").textContent = a.boy + " px";
-  document.querySelectorAll(".ekran button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kose === a.kose));
+  document.querySelectorAll("#ekran button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kose === a.kose));
   $("dil").value = a.dil;
   sesDurumu(a.ses);
 }
@@ -182,12 +404,12 @@ function goster(a) {
 function sesDurumu(seciliSes) {
   const d = diller.find((x) => x.kod === $("dil").value);
   const uyari = $("ses_yok"), ek = $("ek_dil"), sec = $("ses");
-  sec.innerHTML = "";
+  sec.replaceChildren();
   const sesler = d ? d.sesler : [];
   if (sesler.length) {
     const oto = document.createElement("option");
     oto.value = "";
-    oto.textContent = "Otomatik (" + sesler[0].kisa + ")";
+    oto.textContent = m("otomatik", { ses: sesler[0].kisa });
     sec.appendChild(oto);
     for (const s of sesler) {
       const o = document.createElement("option");
@@ -198,55 +420,53 @@ function sesDurumu(seciliSes) {
     sec.value = sesler.some((s) => s.ad === seciliSes) ? seciliSes : "";
   } else {
     const o = document.createElement("option");
-    o.textContent = "Yüklü ses yok";
+    o.textContent = m("ses_yok_kutu");
     sec.appendChild(o);
   }
   sec.disabled = !sesler.length;
   $("dene").disabled = !sesler.length;
-  if (d && !sesler.length) {
-    uyari.textContent = d.ad + " için bu bilgisayarda Windows sesi yüklü değil: Octodive bu dilde dinler ve yazar ama sesli okuyamaz. " +
-      "Eklemek için Windows Ayarlar → Zaman ve dil → Konuşma → Ses ekle; sonra bu sayfayı yenile.";
-    uyari.classList.remove("gizli");
-  } else {
-    uyari.classList.add("gizli");
-  }
-  if (d && !d.hazir) {
-    ek.textContent = d.ad + " bu bilgisayardaki sesten eklendi. Octodive bu dilde dinler ve Claude bu dilde cevap verir; " +
-      "\"Hazırım\", \"Anlayamadım\" gibi kısa sabit cümleler İngilizce kalır.";
-    ek.classList.remove("gizli");
-  } else {
-    ek.classList.add("gizli");
-  }
+  uyari.textContent = d ? m("ses_yok_uyari", { dil: d.ad }) : "";
+  uyari.classList.toggle("gizli", !(d && !sesler.length));
+  ek.textContent = d ? m("ek_dil", { dil: d.ad }) : "";
+  ek.classList.toggle("gizli", !(d && !d.hazir));
 }
 
 async function kaydet(degisim) {
-  durum("Kaydediliyor…");
+  durum(m("kaydediliyor"));
   try {
     const r = await istek("/kaydet", degisim);
     goster(r.ayarlar);
-    durum("Kaydedildi ✓", "tamam");
+    durum(m("kaydedildi"), "tamam");
   } catch (e) {
-    durum("Kaydedilemedi", "hata");
+    durum(m("kaydedilemedi"), "hata");
   }
+}
+
+function sayfaDiliSec(kod) {
+  sayfaDili = M[kod] ? kod : tarayiciDili();
+  $("sayfa_dili").value = sayfaDili;
+  metinleriYaz();
 }
 
 async function yukle() {
+  for (const [kod, ad] of Object.entries(DILLER)) {
+    const o = document.createElement("option");
+    o.value = kod;
+    o.textContent = ad;
+    $("sayfa_dili").appendChild(o);
+  }
+  sayfaDiliSec(tarayiciDili());
   try {
     const r = await (await fetch("/veri")).json();
     diller = r.diller;
-    $("dil").innerHTML = "";
-    for (const d of diller) {
-      const o = document.createElement("option");
-      o.value = d.kod;
-      o.textContent = d.ad + (d.sesler.length ? "" : " (ses yok)");
-      $("dil").appendChild(o);
-    }
-    goster(r.ayarlar);
+    ayar = r.ayarlar;
+    sayfaDiliSec(r.ayarlar.sayfa_dili);
   } catch (e) {
-    durum("Octodive'a ulaşılamadı", "hata");
+    durum(m("ulasilamadi"), "hata");
   }
 }
 
+$("sayfa_dili").addEventListener("change", (e) => { sayfaDiliSec(e.target.value); kaydet({ sayfa_dili: e.target.value }); });
 for (const k of ["hep_gorunsun", "sesli_komut", "sesli_cevap"]) {
   $(k).addEventListener("change", (e) => kaydet({ [k]: e.target.checked }));
 }
@@ -254,16 +474,17 @@ $("uyku_dk").addEventListener("input", (e) => { $("uyku_dk_d").textContent = sur
 $("uyku_dk").addEventListener("change", (e) => kaydet({ uyku_dk: Number(e.target.value) }));
 $("boy").addEventListener("input", (e) => { $("boy_d").textContent = e.target.value + " px"; });
 $("boy").addEventListener("change", (e) => kaydet({ boy: Number(e.target.value) }));
-document.querySelectorAll(".ekran button").forEach((b) => b.addEventListener("click", () => kaydet({ kose: b.dataset.kose })));
+document.querySelectorAll("#ekran button").forEach((b) => b.addEventListener("click", () => kaydet({ kose: b.dataset.kose })));
 $("dil").addEventListener("change", (e) => { sesDurumu(""); kaydet({ dil: e.target.value, ses: "" }); });
 $("ses").addEventListener("change", (e) => kaydet({ ses: e.target.value }));
 $("dene").addEventListener("click", async () => {
   $("dene").disabled = true;
   try {
     const r = await istek("/dene", { dil: $("dil").value, ses: $("ses").value });
-    durum(r.tamam ? "Ses: " + r.ses : r.hata, r.tamam ? "tamam" : "hata");
+    if (r.tamam) durum(m("ses_onek") + r.ses, "tamam");
+    else durum(r.hata === "ses_yok" ? m("ses_yok") : r.hata, "hata");
   } catch (e) {
-    durum("Çalınamadı", "hata");
+    durum(m("calinamadi"), "hata");
   }
   setTimeout(() => { $("dene").disabled = $("ses").disabled; }, 1200);
 });

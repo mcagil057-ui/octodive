@@ -117,7 +117,7 @@ class _Isleyici(BaseHTTPRequestHandler):
                 if istek.get("ses"):
                     s = next((x for x in ses.sesler() if x["ad"] == istek["ses"]), s)
                 if not s:
-                    return self._gonder(200, {"tamam": False, "hata": "Bu dil için Windows sesi yüklü değil."})
+                    return self._gonder(200, {"tamam": False, "hata": "ses_yok"})  # sayfa kendi dilinde yazar
                 bilgi = ayarlar.dil_bilgisi(kod)
                 metin = bilgi["hazir"] if bilgi["kod"] in ayarlar.DILLER else bilgi["ad"]  # listede yoksa dilin kendi adı
                 veri = (ses._onecore if s["tur"] == "onecore" else ses._sapi)(metin, s["ad"])

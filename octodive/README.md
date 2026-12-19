@@ -67,6 +67,8 @@ bir sayfa açılır (yalnızca 127.0.0.1); değişiklikler hemen kaydedilir ve a
 - **Ses:** o dil için yüklü Windows seslerinden birini seç (ör. İngilizcede Zira ya da David) ya da
   "Otomatik" bırak. **Dinle** düğmesi seçili sesle örnek okur.
 - **Sesli komut** ve **sesli cevap** aç/kapa.
+- **Sayfa dili:** sağ üstteki dünya simgesinden sayfanın kendi dili seçilir (8 dil; Arapçada sağdan sola).
+  Seçilmezse tarayıcının dili kullanılır.
 
 Ayarlar `%LOCALAPPDATA%\octodive\ayarlar.json` dosyasında durur.
   Windows simgeyi önce "^" okunun altına koyar; görev çubuğuna sürükleyerek sabitleyebilirsin.

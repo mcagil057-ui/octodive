@@ -91,6 +91,7 @@ def _varsayilan():
         "sesli_komut": e("OCTODIVE_SES", "1") != "0",
         "sesli_cevap": True,
         "ses": "",  # Windows sesinin adı; boş = o dil için otomatik seç
+        "sayfa_dili": "",  # ayarlar sayfasının dili; boş = tarayıcının dili (desteklenmiyorsa Türkçe)
     }
 
 
@@ -116,6 +117,8 @@ def _temizle(d):
     out["boy"] = min(220, max(70, out["boy"]))
     if out["kose"] not in KOSELER:
         out["kose"] = v["kose"]
+    if out["sayfa_dili"] not in DILLER:
+        out["sayfa_dili"] = ""
     if out["dil"] not in DILLER and out["dil"] not in WHISPER_DILLERI:
         out["dil"] = "tr"
     return out
