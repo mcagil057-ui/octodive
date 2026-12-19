@@ -40,7 +40,11 @@ Gerekenler: Windows 10/11, 64-bit Python 3.10+, Claude Code. API anahtarı gerek
 ## Güvenlik
 - Canlı göz bilgisayarını kullanırken ekranın sağ alt köşesinde ahtapot belirir; onay beklerken
   çerçevesi turuncu olur. Odak çalmaz, tıklamalar içinden geçer, Claude'a giden karelerde görünmez.
+  İmleci ahtapota yaklaştırırsan yolundan çekilip başka köşeye kaçar.
   Yeri: `CANLI_GOZ_KOSE` = sag-alt | sol-alt | sag-ust | sol-ust | kapali.
+- Görev çubuğunda (saatin yanında) ahtapot simgesi durur: yeşil nokta = çalışıyor, turuncu = onay
+  bekliyor. Sağ tık menüsü: **Şimdi durdur**, köşedeki ahtapotu aç/kapat, ahtapotun köşesi.
+  Windows simgeyi önce "^" okunun altına koyar; görev çubuğuna sürükleyerek sabitleyebilirsin.
 - Fareyi oynatırsan ya da Esc'e basarsan her şey durur.
 - Geri alınamaz adımlarda (gönder, sil, satın al) ekranda onay penceresi açılır. 60 sn içinde cevap
   gelmezse HAYIR sayılır ve adım yapılmaz (`CANLI_GOZ_ONAY_SN` ortam değişkeniyle değiştirilebilir).

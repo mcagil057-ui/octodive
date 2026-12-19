@@ -50,7 +50,10 @@ async def _isle(fn, *a):
     ahtapot = None
     try:  # köşedeki ahtapot: Claude bilgisayarı kullanırken görünür; yoksa iş yine yapılır
         import kose
+        import tepsi
+        kose.DURDUR.clear()  # önceki "Şimdi durdur" yeni işi engellemesin
         ahtapot = kose.kose()
+        tepsi.tepsi()  # görev çubuğu simgesi (bir kez)
         ahtapot.goster("calisiyor")
         _isci_ahtapot[0] = ahtapot
     except Exception:

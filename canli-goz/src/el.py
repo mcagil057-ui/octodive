@@ -112,6 +112,12 @@ class El:
 
     # --- kullanıcı devraldı mı? ---
     def devralindi(self):
+        try:
+            import kose
+            if kose.DURDUR.is_set():
+                return "kullanıcı görev çubuğundaki ahtapottan durdurdu"
+        except Exception:
+            pass
         if user32.GetAsyncKeyState(0x1B) & 0x8000 and not self.kendi_tusum:
             return "kullanıcı Esc'e bastı"
         if self.beklenen_imlec:

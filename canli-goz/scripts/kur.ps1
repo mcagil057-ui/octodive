@@ -36,7 +36,7 @@ if (-not (Test-Path $vpy)) {
 }
 
 & $vpy -m pip install -q --upgrade pip 2>$null
-$paketler = "mss", "numpy", "opencv-python-headless", "uiautomation", "pywinauto", "pillow", "winsdk"
+$paketler = "mss", "numpy", "opencv-python-headless", "uiautomation", "pywinauto", "pillow", "winsdk", "pystray"
 foreach ($p in $paketler) {
     & $vpy -m pip install -q --retries 5 $p
     if ($LASTEXITCODE -ne 0) { Write-Host "HATA: $p kurulamadı"; exit 1 }
@@ -59,6 +59,6 @@ if ($LASTEXITCODE -ne 0) {
     }
 }
 
-& $vpy -c "import mss, numpy, cv2, uiautomation, pywinauto, PIL, mcp.server.mcpserver; import winsdk.windows.media.ocr; print('Tüm kütüphaneler tamam')"
+& $vpy -c "import mss, numpy, cv2, uiautomation, pywinauto, PIL, pystray, mcp.server.mcpserver; import winsdk.windows.media.ocr; print('Tüm kütüphaneler tamam')"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 Write-Host "Kurulum bitti. Claude Code'u yeniden başlat (ya da /reload-plugins), canli-goz araçları gelecek."

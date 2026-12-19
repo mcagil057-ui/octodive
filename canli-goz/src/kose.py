@@ -117,14 +117,23 @@ def kare_ciz(faz, durum="calisiyor", boy=BOY, os_kat=3):
     return son
 
 
+KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
+KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
+
+# Görev çubuğundaki "Şimdi durdur": refleks bunu görünce işi keser (el.py devralindi()).
+DURDUR = threading.Event()
+
+
 class Kose:
     def __init__(self):
         self.istenen = "gizli"
         self.gizle_zamani = None
         self.hazir = threading.Event()
         self.hwnd = None
-        if KOSE == "kapali":
-            return
+        self.kapali = KOSE == "kapali"  # görev çubuğundan açılıp kapatılabilir
+        self.kose_adi = KOSE if KOSE in KOSELER else "sag-alt"
+        self.yeni_kose = None  # menüden istenen köşe
+        self.kacis_sayisi = 0
         threading.Thread(target=self._calis, daemon=True, name="kose").start()
 
     # --- dışarıdan çağrılanlar (her iş parçacığından güvenli) ---
@@ -134,6 +143,13 @@ class Kose:
 
     def gizle(self, gecikme=1.0):
         self.gizle_zamani = time.time() + gecikme
+
+    def durum(self):
+        return self.istenen
+
+    def kose_sec(self, ad):
+        if ad in KOSELER:
+            self.yeni_kose = ad
 
     # --- tk iş parçacığı ---
     def _calis(self):
@@ -145,7 +161,8 @@ class Kose:
         kok.attributes("-topmost", True)
         kok.configure(bg="#FF00FF")
         kok.attributes("-transparentcolor", "#FF00FF")
-        x, y = self._konum()
+        x, y = self._konum(self.kose_adi)
+        self.xy = [x, y]
         kok.geometry(f"{BOY}x{BOY}+{x}+{y}")
         etiket = tk.Label(kok, bd=0, bg="#FF00FF")
         etiket.pack()
@@ -160,13 +177,61 @@ class Kose:
 
         kareler = {dr: [ImageTk.PhotoImage(kare_ciz(i / KARE_SAYISI, dr)) for i in range(KARE_SAYISI)]
                    for dr in ("calisiyor", "onay")}
-        durum = {"gorunur": False, "i": 0}
+        durum = {"gorunur": False, "i": 0, "kayma": []}
         self.hazir.set()
+
+        def tasi(x, y):
+            self.xy = [int(x), int(y)]
+            user32.SetWindowPos(self.hwnd, -1, int(x), int(y), 0, 0, 0x1 | 0x10)  # NOSIZE | NOACTIVATE
+
+        def kay(hedef_kose):
+            """Yeni köşeye yumuşakça kay (yavaşlayarak), ~0,3 sn."""
+            self.kose_adi = hedef_kose
+            hx, hy = self._konum(hedef_kose)
+            sx, sy = self.xy
+            n = 12
+            durum["kayma"] = [(sx + (hx - sx) * (1 - (1 - k / n) ** 3), sy + (hy - sy) * (1 - (1 - k / n) ** 3))
+                              for k in range(1, n + 1)]
+
+            def adim_kay():
+                if durum["kayma"]:
+                    tasi(*durum["kayma"].pop(0))
+                    kok.after(25, adim_kay)
+            adim_kay()
+
+        def imlec_yakin(x, y):
+            p = wt.POINT()
+            user32.GetCursorPos(ctypes.byref(p))
+            return (x - KACMA_PAYI <= p.x <= x + BOY + KACMA_PAYI and
+                    y - KACMA_PAYI <= p.y <= y + BOY + KACMA_PAYI), (p.x, p.y)
+
+        def kacis_yeri():
+            """Önce yatay karşı köşe, olmazsa dikey, olmazsa çapraz: imleç yakınında olmayan ilki."""
+            sag, alt = "sag" in self.kose_adi, "alt" in self.kose_adi
+            adaylar = [("sol" if sag else "sag") + "-" + ("alt" if alt else "ust"),
+                       ("sag" if sag else "sol") + "-" + ("ust" if alt else "alt"),
+                       ("sol" if sag else "sag") + "-" + ("ust" if alt else "alt")]
+            for ad in adaylar:
+                if not imlec_yakin(*self._konum(ad))[0]:
+                    return ad
+            return None
 
         def adim():
             if self.gizle_zamani and time.time() >= self.gizle_zamani:
                 self.istenen, self.gizle_zamani = "gizli", None
-            ist = self.istenen
+            if self.yeni_kose:
+                ad, self.yeni_kose = self.yeni_kose, None
+                if durum["gorunur"]:
+                    kay(ad)
+                else:
+                    self.kose_adi = ad
+                    tasi(*self._konum(ad))
+            ist = "gizli" if self.kapali else self.istenen
+            if ist != "gizli" and durum["gorunur"] and not durum["kayma"] and imlec_yakin(*self.xy)[0]:
+                yer = kacis_yeri()
+                if yer:
+                    self.kacis_sayisi += 1
+                    kay(yer)
             if ist == "gizli":
                 if durum["gorunur"]:
                     user32.ShowWindow(self.hwnd, 0)
@@ -185,12 +250,13 @@ class Kose:
         kok.mainloop()
 
     @staticmethod
-    def _konum():
+    def _konum(kose_adi=None):
+        kose_adi = kose_adi or (KOSE if KOSE in KOSELER else "sag-alt")
         r = wt.RECT()
         user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA (görev çubuğu hariç)
         bosluk = 16
-        sag = "sag" in KOSE
-        alt = "alt" in KOSE
+        sag = "sag" in kose_adi
+        alt = "alt" in kose_adi
         x = r.right - BOY - bosluk if sag else r.left + bosluk
         y = r.bottom - BOY - bosluk if alt else r.top + bosluk
         return x, y
