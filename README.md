@@ -15,3 +15,6 @@ claude plugin install octodive@hemcan
 Sonra Claude'da bir kez `/octodive:kur`, ardından `/reload-plugins`.
 
 Ayrıntılar, araçlar ve ölçümler: [octodive/README.md](octodive/README.md)
+
+## Lisans
+[MIT](LICENSE): serbestçe kullanabilir, değiştirebilir ve dağıtabilirsin.

@@ -66,3 +66,6 @@ Gerekenler: Windows 10/11, 64-bit Python 3.10+, Claude Code. API anahtarı gerek
 ## Ölçümler (Opus 5.5, i7-6500U dizüstü)
 Not Defteri'ni aç–yaz–kapat: klasik ekran-görüntüsü yöntemiyle 13 tur / 19 sn;
 Octodive ile 5 tur / 15,6 sn; kalıcı oturumla 2 tur / 9,1 sn.
+
+## Lisans
+[MIT](LICENSE)
