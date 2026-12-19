@@ -31,9 +31,11 @@ def _isci_baslat():
     _isci_baslat.init = auto.UIAutomationInitializerInThread()
     import el as E
     _el = E.El(goz)
+    _el.ahtapot = lambda: _isci_ahtapot[0]
 
 
 isci = concurrent.futures.ThreadPoolExecutor(1, initializer=_isci_baslat)
+_isci_ahtapot = [None]  # el.py onay beklerken ahtapotu turuncuya çevirsin diye
 
 
 _VERI = os.environ.get("CANLI_GOZ_VERI") or os.path.join(os.environ["LOCALAPPDATA"], "canli-goz")
@@ -45,8 +47,20 @@ async def _isle(fn, *a):
     if not goz.calisiyor:
         goz.baslat()
         await asyncio.sleep(0.3)  # ilk kare gelsin
+    ahtapot = None
+    try:  # köşedeki ahtapot: Claude bilgisayarı kullanırken görünür; yoksa iş yine yapılır
+        import kose
+        ahtapot = kose.kose()
+        ahtapot.goster("calisiyor")
+        _isci_ahtapot[0] = ahtapot
+    except Exception:
+        pass
     t0 = time.time()
-    sonuc = await asyncio.get_running_loop().run_in_executor(isci, fn, *a)
+    try:
+        sonuc = await asyncio.get_running_loop().run_in_executor(isci, fn, *a)
+    finally:
+        if ahtapot:
+            ahtapot.gizle(1.5)
     try:
         metin = next((s for s in sonuc if isinstance(s, str)), "")
         with open(GUNLUK, "a", encoding="utf-8") as f:

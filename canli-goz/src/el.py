@@ -20,6 +20,7 @@ Beklentiler ("bekle"):
   hepsinde isteğe bağlı "sure" (sn, varsayılan 6)
 """
 import ctypes
+import ctypes.wintypes as wt
 import os
 import time
 
@@ -64,10 +65,16 @@ _ENUM = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
 
 
 def ust_pencereler():
-    """Görünür, başlıklı üst düzey pencereler: [(handle, başlık)]."""
+    """Görünür, başlıklı üst düzey pencereler: [(handle, başlık)]. Kendi süreçimizin pencereleri
+    (köşedeki ahtapot, onay kutusu) hariç: yoksa 'ac' yeni pencere diye onları öne getirebiliyor."""
     liste = []
+    ben = os.getpid()
 
     def _cb(h, _):
+        pid = wt.DWORD()
+        user32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+        if pid.value == ben:
+            return True
         if user32.IsWindowVisible(h):
             n = user32.GetWindowTextLengthW(h)
             if n:
@@ -101,6 +108,7 @@ class El:
         self.g = goz
         self.beklenen_imlec = None
         self.kendi_tusum = False
+        self.ahtapot = lambda: None  # sunucu köşedeki ahtapotu buraya bağlar
 
     # --- kullanıcı devraldı mı? ---
     def devralindi(self):
@@ -241,9 +249,17 @@ class El:
         if tur == "oge_yok":
             return (lambda: self._oge_bul(b["deger"]) is None), 0.25
         if tur == "yazi":
+            # Esnek karşılaştırma: boşluklar yok sayılır; sayılarda binlik/ondalık ayraçlar da
+            # ("1.000" = "1,000" = "1000" = "1 000"). Türkçe uygulamalar sayıyı ayraçlı gösteriyor.
+            def _sade(m, sayi):
+                m = "".join(m.casefold().split())
+                return m.replace(".", "").replace(",", "") if sayi else m
+            sayi_mi = any(ch.isdigit() for ch in d)
+            aranan = _sade(d, sayi_mi)
+
             def _yazi():
                 s = self.g.anlik()
-                return any(d in m.casefold() for m, _ in G.ocr(s[2])) if s else False
+                return any(aranan in _sade(m, sayi_mi) for m, _ in G.ocr(s[2])) if s else False
             return _yazi, 0.5
         if tur == "degisim":
             return (lambda: self.g.degisti_mi(t_bas)), None
@@ -305,7 +321,14 @@ class El:
                     raise Durdu(neden)
                 if a.get("onay"):
                     t_onay = time.time()
-                    cevap = self.onay_al(a["onay"], a.get("onay_sure"))
+                    aht = self.ahtapot()
+                    if aht:
+                        aht.goster("onay")  # turuncu çerçeve: senden cevap bekliyor
+                    try:
+                        cevap = self.onay_al(a["onay"], a.get("onay_sure"))
+                    finally:
+                        if aht:
+                            aht.goster("calisiyor")
                     if cevap == "zaman_asimi":
                         raise Durdu(f"onay {time.time() - t_onay:.0f} sn içinde gelmedi; adım YAPILMADI "
                                     "(kullanıcı başında olmayabilir)")
