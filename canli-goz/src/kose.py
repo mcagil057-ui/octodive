@@ -1,32 +1,70 @@
-"""Köşedeki ahtapot: canlı göz fareyi/klavyeyi kullanırken ekranın köşesinde belirir.
+"""Köşedeki ahtapot: canlı göz bilgisayarı kullanırken ekranın köşesinde belirir.
 
-- Odak çalmaz (WS_EX_NOACTIVATE) ve tıklamalar içinden geçer (WS_EX_TRANSPARENT).
+- Çerçevesiz, yumuşak kenarlı (katmanlı pencere, piksel başına saydamlık), hafif gölgeli.
+- Odak çalmaz (WS_EX_NOACTIVATE), tıklamalar içinden geçer (WS_EX_TRANSPARENT).
 - Ekran yakalamaya görünmez (WDA_EXCLUDEFROMCAPTURE): canlı göz onu "ekran değişiyor" sanmaz,
   Claude'a giden karelerde de görünmez.
-- Durumlar: "calisiyor" (kollar hızlı), "onay" (turuncu çerçeve, yavaş; kullanıcıdan cevap bekliyor), "gizli".
+- Gözü imleci izler; imleç yaklaşınca başka köşeye kaçar; iş yaparken biraz büyür.
+- Durumlar: "calisiyor", "onay" (başının yanında turuncu "?" balonu), "gizli".
 Ortam değişkenleri: CANLI_GOZ_KOSE = sag-alt|sol-alt|sag-ust|sol-ust|kapali, CANLI_GOZ_KOSE_BOY = piksel (110).
 """
 import ctypes
 import ctypes.wintypes as wt
 import math
 import os
+import random
 import threading
 import time
 
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-user32 = ctypes.windll.user32
+# Ayrı DLL nesneleri: argtypes ayarlamak el.py / goz.py'deki windll çağrılarını etkilemesin.
+u32 = ctypes.WinDLL("user32", use_last_error=True)
+g32 = ctypes.WinDLL("gdi32", use_last_error=True)
+H = ctypes.c_void_p
+I = ctypes.c_int
+U = wt.UINT
 
-BOY = int(os.environ.get("CANLI_GOZ_KOSE_BOY", "110"))
+u32.CreateWindowExW.restype = H
+u32.CreateWindowExW.argtypes = [wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, I, I, I, I, H, H, H, H]
+u32.GetDC.restype = H
+u32.GetDC.argtypes = [H]
+u32.ShowWindow.argtypes = [H, I]
+u32.SetWindowPos.argtypes = [H, H, I, I, I, I, U]
+u32.SetWindowDisplayAffinity.argtypes = [H, wt.DWORD]
+u32.UpdateLayeredWindow.argtypes = [H, H, ctypes.POINTER(wt.POINT), ctypes.POINTER(wt.SIZE), H,
+                                    ctypes.POINTER(wt.POINT), wt.DWORD, ctypes.c_void_p, wt.DWORD]
+u32.PeekMessageW.argtypes = [ctypes.POINTER(wt.MSG), H, U, U, U]
+u32.TranslateMessage.argtypes = [ctypes.POINTER(wt.MSG)]
+u32.DispatchMessageW.argtypes = [ctypes.POINTER(wt.MSG)]
+u32.GetCursorPos.argtypes = [ctypes.POINTER(wt.POINT)]
+u32.SystemParametersInfoW.argtypes = [U, U, ctypes.c_void_p, U]
+g32.CreateCompatibleDC.restype = H
+g32.CreateCompatibleDC.argtypes = [H]
+g32.CreateDIBSection.restype = H
+g32.CreateDIBSection.argtypes = [H, ctypes.c_void_p, U, ctypes.POINTER(ctypes.c_void_p), H, wt.DWORD]
+g32.SelectObject.restype = H
+g32.SelectObject.argtypes = [H, H]
+
+BOY = int(os.environ.get("CANLI_GOZ_KOSE_BOY", "110"))  # onay beklerken / ilk görünüşte
+BUYUK = round(BOY * 1.17)  # iş yaparken biraz büyür
+PENCERE = BUYUK + 8
 KOSE = os.environ.get("CANLI_GOZ_KOSE", "sag-alt")
-KARE_SAYISI = 24
-ANAHTAR = (255, 0, 255)  # saydam sayılan renk (pencerenin yuvarlak köşeleri)
+KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
+KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
+R = 256  # çizim çözünürlüğü (son boyun ~2 katı; küçültünce kenarlar yumuşar)
+KARE_SAYISI = 60
+DONEM = {"calisiyor": 3.2, "onay": 6.0}  # bacakların bir salınımı (sn)
 
-ZEMIN = "#EAF5FD"
+# Görev çubuğundaki "Şimdi durdur": refleks bunu görünce işi keser (el.py devralindi()).
+DURDUR = threading.Event()
+
 KOL = "#6FB8EA"
 GOVDE = "#8CCBF3"
 LACI = "#1E3A5F"
-CERCEVE = {"calisiyor": "#6FB8EA", "onay": "#F2A33A"}
+TURUNCU = "#F2A33A"
+GOZ_MERKEZ = (120, 88)
 
 KOLLAR = [((82, 128), (62, 156), (46, 166), (38, 190)),
           ((102, 138), (98, 166), (86, 180), (88, 206)),
@@ -35,14 +73,17 @@ KOLLAR = [((82, 128), (62, 156), (46, 166), (38, 190)),
 IMLEC_KOL = ((160, 128), (180, 148), (196, 148), (202, 130))
 IMLEC = [(198, 96), (198, 122), (205, 115), (210, 126), (215, 124), (210, 113), (220, 113)]
 
+S = R / 240.0
+
+
+def P(x, y):
+    return (x * S, y * S)
+
 
 def _kubik(a, b, c, d, n=40):
-    out = []
-    for i in range(n + 1):
-        t = i / n
-        out.append(((1 - t) ** 3 * a[0] + 3 * (1 - t) ** 2 * t * b[0] + 3 * (1 - t) * t * t * c[0] + t ** 3 * d[0],
-                    (1 - t) ** 3 * a[1] + 3 * (1 - t) ** 2 * t * b[1] + 3 * (1 - t) * t * t * c[1] + t ** 3 * d[1]))
-    return out
+    return [((1 - t) ** 3 * a[0] + 3 * (1 - t) ** 2 * t * b[0] + 3 * (1 - t) * t * t * c[0] + t ** 3 * d[0],
+             (1 - t) ** 3 * a[1] + 3 * (1 - t) ** 2 * t * b[1] + 3 * (1 - t) * t * t * c[1] + t ** 3 * d[1])
+            for t in (i / n for i in range(n + 1))]
 
 
 def _dondur(noktalar, merkez, derece):
@@ -52,76 +93,91 @@ def _dondur(noktalar, merkez, derece):
     return [(mx + (x - mx) * c - (y - my) * s, my + (x - mx) * s + (y - my) * c) for x, y in noktalar]
 
 
-def kare_ciz(faz, durum="calisiyor", boy=BOY, os_kat=3):
-    """faz: 0..1 arası animasyon anı. RGB görüntü döner (köşeler ANAHTAR renginde)."""
-    W = boy * os_kat
-    S = W / 240.0
-    img = Image.new("RGB", (W, W), ZEMIN)
-    d = ImageDraw.Draw(img)
+def _tuval():
+    img = Image.new("RGBA", (R, R), (0, 0, 0, 0))
+    return img, ImageDraw.Draw(img)
 
-    def P(x, y):
-        return (x * S, y * S)
 
-    def damga(noktalar, gen, renk):
-        r = gen * S / 2
-        pts = [P(*q) for q in noktalar]
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            n = max(1, int(math.hypot(x1 - x0, y1 - y0) / (r / 3)))
-            for i in range(n + 1):
-                x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
-                d.ellipse([x - r, y - r, x + r, y + r], fill=renk)
+def _daire(d, cx, cy, r, renk):
+    d.ellipse([*P(cx - r, cy - r), *P(cx + r, cy + r)], fill=renk)
 
-    def daire(cx, cy, r, renk):
-        d.ellipse([*P(cx - r, cy - r), *P(cx + r, cy + r)], fill=renk)
 
+def _damga(d, noktalar, gen, renk):
+    r = gen * S / 2
+    pts = [P(*q) for q in noktalar]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(1, int(math.hypot(x1 - x0, y1 - y0) / (r / 3)))
+        for i in range(n + 1):
+            x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
+            d.ellipse([x - r, y - r, x + r, y + r], fill=renk)
+
+
+def govde_ciz(faz):
+    """Gözbebeği olmadan gövde (gözbebeği imlece göre sonradan eklenir) + yumuşak gölge."""
+    img, d = _tuval()
     w = 2 * math.pi * faz
-    genlik = 9 if durum == "calisiyor" else 3
     for i, kol in enumerate(KOLLAR):
-        aci = genlik * math.sin(w + i * 1.2)
-        damga(_dondur(_kubik(*kol), kol[0], aci), 13, KOL)
-    aci = 4 + (10 if durum == "calisiyor" else 3) * math.sin(w * 2)
-    damga(_dondur(_kubik(*IMLEC_KOL), IMLEC_KOL[0], aci), 13, KOL)
+        _damga(d, _dondur(_kubik(*kol), kol[0], 9 * math.sin(w + i * 1.2)), 13, KOL)
+    aci = 4 + 8 * math.sin(w * 2)
+    _damga(d, _dondur(_kubik(*IMLEC_KOL), IMLEC_KOL[0], aci), 13, KOL)
     im = _dondur(IMLEC, IMLEC_KOL[0], aci)
     d.polygon([P(*q) for q in im], fill="#FFFFFF")
-    damga(im + [im[0]], 2.5, LACI)
-
-    daire(120, 92, 56, GOVDE)
+    _damga(d, im + [im[0]], 2.5, LACI)
+    _daire(d, 120, 92, 56, GOVDE)
     d.ellipse([*P(88, 50), *P(116, 66)], fill="#B5DFF8")
-    kirpik = durum == "calisiyor" and 0.90 <= faz < 0.96
-    if kirpik:
-        d.ellipse([*P(95, 85), *P(145, 91)], fill="#FFFFFF")
-    else:
-        daire(120, 88, 25, "#FFFFFF")
-        if durum == "onay":
-            gx, gy = 0, 3  # kullanıcıya bakar
-        else:
-            gx, gy = 6 * math.cos(w), 3 * math.sin(2 * w)
-        daire(120 + gx, 88 + gy, 12, LACI)
-        daire(124 + gx, 84 + gy, 4, "#FFFFFF")
-    daire(88, 112, 7, "#F7B6C6")
-    daire(152, 112, 7, "#F7B6C6")
+    _daire(d, *GOZ_MERKEZ, 25, "#FFFFFF")
+    _daire(d, 88, 112, 7, "#F7B6C6")
+    _daire(d, 152, 112, 7, "#F7B6C6")
     for t in range(21):  # gülümseme
         u = t / 20
-        x = (1 - u) ** 2 * 111 + 2 * (1 - u) * u * 120 + u * u * 129
-        y = (1 - u) ** 2 * 118 + 2 * (1 - u) * u * 126 + u * u * 118
-        daire(x, y, 1.5, LACI)
-
-    img = img.resize((boy, boy), Image.LANCZOS)
-    # yuvarlak köşeli kart + durum çerçevesi; dış kenar sert (saydam anahtar renginde saçak kalmasın)
-    son = Image.new("RGB", (boy, boy), ANAHTAR)
-    maske = Image.new("L", (boy, boy), 0)
-    yr = int(boy * 52 / 240)
-    ImageDraw.Draw(maske).rounded_rectangle([0, 0, boy - 1, boy - 1], radius=yr, fill=255)
-    son.paste(img, (0, 0), maske)
-    ImageDraw.Draw(son).rounded_rectangle([1, 1, boy - 2, boy - 2], radius=yr, outline=CERCEVE[durum], width=3)
-    return son
+        _daire(d, (1 - u) ** 2 * 111 + 2 * (1 - u) * u * 120 + u * u * 129,
+               (1 - u) ** 2 * 118 + 2 * (1 - u) * u * 126 + u * u * 118, 1.5, LACI)
+    # gölge: her zeminde seçilsin diye
+    ofs = int(3 * S)
+    a = img.split()[3].filter(ImageFilter.GaussianBlur(4 * S)).point(lambda v: int(v * 0.30))
+    golge = Image.new("RGBA", (R, R), (20, 40, 70, 255))
+    golge.putalpha(a)
+    taban = Image.new("RGBA", (R, R), (0, 0, 0, 0))
+    taban.alpha_composite(golge.crop((0, 0, R, R - ofs)), (0, ofs))
+    taban.alpha_composite(img)
+    return taban
 
 
-KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
-KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
+def gozbebegi_ciz():
+    img, d = _tuval()
+    _daire(d, *GOZ_MERKEZ, 12, LACI)
+    _daire(d, GOZ_MERKEZ[0] + 4, GOZ_MERKEZ[1] - 4, 4, "#FFFFFF")
+    return img.crop(img.getbbox())
 
-# Görev çubuğundaki "Şimdi durdur": refleks bunu görünce işi keser (el.py devralindi()).
-DURDUR = threading.Event()
+
+def kirpik_ciz():
+    img, d = _tuval()
+    _daire(d, *GOZ_MERKEZ, 26, GOVDE)
+    d.arc([*P(101, 76), *P(139, 100)], 20, 160, fill=LACI, width=max(2, int(3.5 * S)))
+    return img
+
+
+def balon_ciz():
+    img, d = _tuval()
+    d.polygon([P(186, 54), P(176, 72), P(196, 62)], fill=TURUNCU)
+    _daire(d, 204, 42, 21, TURUNCU)
+    try:
+        yazi = ImageFont.truetype("segoeuib.ttf", int(30 * S))
+    except Exception:
+        yazi = ImageFont.load_default()
+    d.text(P(204, 43), "?", fill="#FFFFFF", font=yazi, anchor="mm")
+    return img
+
+
+class BF(ctypes.Structure):
+    _fields_ = [("op", ctypes.c_ubyte), ("flags", ctypes.c_ubyte), ("alpha", ctypes.c_ubyte), ("fmt", ctypes.c_ubyte)]
+
+
+class BIH(ctypes.Structure):
+    _fields_ = [("biSize", wt.DWORD), ("biWidth", wt.LONG), ("biHeight", wt.LONG), ("biPlanes", wt.WORD),
+                ("biBitCount", wt.WORD), ("biCompression", wt.DWORD), ("biSizeImage", wt.DWORD),
+                ("biXPelsPerMeter", wt.LONG), ("biYPelsPerMeter", wt.LONG), ("biClrUsed", wt.DWORD),
+                ("biClrImportant", wt.DWORD), ("renk", wt.DWORD)]
 
 
 class Kose:
@@ -130,10 +186,15 @@ class Kose:
         self.gizle_zamani = None
         self.hazir = threading.Event()
         self.hwnd = None
+        self.yakalama_disi = False
         self.kapali = KOSE == "kapali"  # görev çubuğundan açılıp kapatılabilir
         self.kose_adi = KOSE if KOSE in KOSELER else "sag-alt"
         self.yeni_kose = None  # menüden istenen köşe
         self.kacis_sayisi = 0
+        self.son_hata = None
+        self.kayit = None  # hata ayıklama: liste verilirse her an (t, imleç, konum, köşe) eklenir
+        self.gozbebegi = [0.0, 0.0]
+        self.boy = BOY
         threading.Thread(target=self._calis, daemon=True, name="kose").start()
 
     # --- dışarıdan çağrılanlar (her iş parçacığından güvenli) ---
@@ -151,115 +212,171 @@ class Kose:
         if ad in KOSELER:
             self.yeni_kose = ad
 
-    # --- tk iş parçacığı ---
-    def _calis(self):
-        import tkinter as tk
-        from PIL import ImageTk
-        kok = tk.Tk()
-        kok.title("Canlı göz")
-        kok.overrideredirect(True)
-        kok.attributes("-topmost", True)
-        kok.configure(bg="#FF00FF")
-        kok.attributes("-transparentcolor", "#FF00FF")
-        x, y = self._konum(self.kose_adi)
-        self.xy = [x, y]
-        kok.geometry(f"{BOY}x{BOY}+{x}+{y}")
-        etiket = tk.Label(kok, bd=0, bg="#FF00FF")
-        etiket.pack()
-        kok.update_idletasks()
-        self.hwnd = user32.GetParent(kok.winfo_id()) or kok.winfo_id()
-        GWL_EXSTYLE = -20
-        stil = user32.GetWindowLongW(self.hwnd, GWL_EXSTYLE)
-        stil |= 0x80000 | 0x20 | 0x08000000 | 0x80  # LAYERED | TRANSPARENT | NOACTIVATE | TOOLWINDOW
-        user32.SetWindowLongW(self.hwnd, GWL_EXSTYLE, stil)
-        self.yakalama_disi = bool(user32.SetWindowDisplayAffinity(self.hwnd, 0x11))  # WDA_EXCLUDEFROMCAPTURE
-        user32.ShowWindow(self.hwnd, 0)
-
-        kareler = {dr: [ImageTk.PhotoImage(kare_ciz(i / KARE_SAYISI, dr)) for i in range(KARE_SAYISI)]
-                   for dr in ("calisiyor", "onay")}
-        durum = {"gorunur": False, "i": 0, "kayma": []}
-        self.hazir.set()
-
-        def tasi(x, y):
-            self.xy = [int(x), int(y)]
-            user32.SetWindowPos(self.hwnd, -1, int(x), int(y), 0, 0, 0x1 | 0x10)  # NOSIZE | NOACTIVATE
-
-        def kay(hedef_kose):
-            """Yeni köşeye yumuşakça kay (yavaşlayarak), ~0,3 sn."""
-            self.kose_adi = hedef_kose
-            hx, hy = self._konum(hedef_kose)
-            sx, sy = self.xy
-            n = 12
-            durum["kayma"] = [(sx + (hx - sx) * (1 - (1 - k / n) ** 3), sy + (hy - sy) * (1 - (1 - k / n) ** 3))
-                              for k in range(1, n + 1)]
-
-            def adim_kay():
-                if durum["kayma"]:
-                    tasi(*durum["kayma"].pop(0))
-                    kok.after(25, adim_kay)
-            adim_kay()
-
-        def imlec_yakin(x, y):
-            p = wt.POINT()
-            user32.GetCursorPos(ctypes.byref(p))
-            return (x - KACMA_PAYI <= p.x <= x + BOY + KACMA_PAYI and
-                    y - KACMA_PAYI <= p.y <= y + BOY + KACMA_PAYI), (p.x, p.y)
-
-        def kacis_yeri():
-            """Önce yatay karşı köşe, olmazsa dikey, olmazsa çapraz: imleç yakınında olmayan ilki."""
-            sag, alt = "sag" in self.kose_adi, "alt" in self.kose_adi
-            adaylar = [("sol" if sag else "sag") + "-" + ("alt" if alt else "ust"),
-                       ("sag" if sag else "sol") + "-" + ("ust" if alt else "alt"),
-                       ("sol" if sag else "sag") + "-" + ("ust" if alt else "alt")]
-            for ad in adaylar:
-                if not imlec_yakin(*self._konum(ad))[0]:
-                    return ad
-            return None
-
-        def adim():
-            if self.gizle_zamani and time.time() >= self.gizle_zamani:
-                self.istenen, self.gizle_zamani = "gizli", None
-            if self.yeni_kose:
-                ad, self.yeni_kose = self.yeni_kose, None
-                if durum["gorunur"]:
-                    kay(ad)
-                else:
-                    self.kose_adi = ad
-                    tasi(*self._konum(ad))
-            ist = "gizli" if self.kapali else self.istenen
-            if ist != "gizli" and durum["gorunur"] and not durum["kayma"] and imlec_yakin(*self.xy)[0]:
-                yer = kacis_yeri()
-                if yer:
-                    self.kacis_sayisi += 1
-                    kay(yer)
-            if ist == "gizli":
-                if durum["gorunur"]:
-                    user32.ShowWindow(self.hwnd, 0)
-                    durum["gorunur"] = False
-                kok.after(100, adim)
-                return
-            durum["i"] = (durum["i"] + 1) % KARE_SAYISI
-            etiket.configure(image=kareler[ist][durum["i"]])
-            if not durum["gorunur"]:
-                user32.SetWindowPos(self.hwnd, -1, 0, 0, 0, 0, 0x1 | 0x2 | 0x10)  # TOPMOST, NOSIZE|NOMOVE|NOACTIVATE
-                user32.ShowWindow(self.hwnd, 4)  # SW_SHOWNOACTIVATE
-                durum["gorunur"] = True
-            kok.after(70 if ist == "calisiyor" else 140, adim)
-
-        adim()
-        kok.mainloop()
-
+    # --- konum yardımcıları (köşe iş parçacığında çağrılır) ---
     @staticmethod
     def _konum(kose_adi=None):
+        """Pencerenin sol üst köşesi (çalışma alanı = görev çubuğu hariç)."""
         kose_adi = kose_adi or (KOSE if KOSE in KOSELER else "sag-alt")
         r = wt.RECT()
-        user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA (görev çubuğu hariç)
-        bosluk = 16
-        sag = "sag" in kose_adi
-        alt = "alt" in kose_adi
-        x = r.right - BOY - bosluk if sag else r.left + bosluk
-        y = r.bottom - BOY - bosluk if alt else r.top + bosluk
+        u32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA
+        bosluk = 10
+        x = r.right - PENCERE - bosluk if "sag" in kose_adi else r.left + bosluk
+        y = r.bottom - PENCERE - bosluk if "alt" in kose_adi else r.top + bosluk
         return x, y
+
+    @staticmethod
+    def _yakin(xy, p):
+        x, y = xy
+        return (x - KACMA_PAYI <= p.x <= x + PENCERE + KACMA_PAYI and
+                y - KACMA_PAYI <= p.y <= y + PENCERE + KACMA_PAYI)
+
+    def _kacis_yeri(self, p):
+        """Önce yatay karşı köşe, sonra dikey, sonra çapraz: imleç yakınında olmayan ilki."""
+        sag, alt = "sag" in self.kose_adi, "alt" in self.kose_adi
+        adaylar = [("sol" if sag else "sag") + "-" + ("alt" if alt else "ust"),
+                   ("sag" if sag else "sol") + "-" + ("ust" if alt else "alt"),
+                   ("sol" if sag else "sag") + "-" + ("ust" if alt else "alt")]
+        for ad in adaylar:
+            if not self._yakin(self._konum(ad), p):
+                return ad
+        return None
+
+    def _yol(self, ad):
+        """Yeni köşeye yavaşlayarak kayan konumlar (~0,9 sn; başta hızlı, sona doğru yavaş)."""
+        self.kose_adi = ad
+        hx, hy = self._konum(ad)
+        sx, sy = self.xy
+        n = 22  # 22 adım × 40 ms
+        return [(round(sx + (hx - sx) * (1 - (1 - k / n) ** 3)), round(sy + (hy - sy) * (1 - (1 - k / n) ** 3)))
+                for k in range(1, n + 1)]
+
+    # --- köşe iş parçacığı ---
+    def _calis(self):
+        try:  # bu iş parçacığında fiziksel piksel: imleç ve pencere aynı ölçüde
+            u32.SetThreadDpiAwarenessContext.restype = H
+            u32.SetThreadDpiAwarenessContext.argtypes = [H]
+            u32.SetThreadDpiAwarenessContext(H(-4))
+        except Exception:
+            pass
+        govdeler = [govde_ciz(i / KARE_SAYISI) for i in range(KARE_SAYISI)]
+        bebek = gozbebegi_ciz()
+        kirpik = kirpik_ciz()
+        balon = balon_ciz()
+
+        self.xy = list(self._konum(self.kose_adi))
+        stil = 0x20 | 0x08000000 | 0x80 | 0x8  # TRANSPARENT|NOACTIVATE|TOOLWINDOW|TOPMOST
+        hwnd = u32.CreateWindowExW(stil, "STATIC", "Canlı göz", 0x80000000, *self.xy, PENCERE, PENCERE,
+                                   None, None, None, None)
+        self.hwnd = hwnd
+        # Sıra önemli: WDA_EXCLUDEFROMCAPTURE, WS_EX_LAYERED eklenmeden ÖNCE verilmeli (sonra hata 8 döner).
+        self.yakalama_disi = bool(u32.SetWindowDisplayAffinity(hwnd, 0x11))
+        u32.SetWindowLongPtrW.restype = ctypes.c_ssize_t
+        u32.SetWindowLongPtrW.argtypes = [H, I, ctypes.c_ssize_t]
+        u32.SetWindowLongPtrW(hwnd, -20, stil | 0x80000)  # + WS_EX_LAYERED
+        ekran = u32.GetDC(None)
+        mdc = g32.CreateCompatibleDC(ekran)
+        bih = BIH(ctypes.sizeof(BIH) - 4, PENCERE, -PENCERE, 1, 32, 0, 0, 0, 0, 0, 0, 0)
+        bitler = ctypes.c_void_p()
+        bmp = g32.CreateDIBSection(ekran, ctypes.byref(bih), 0, ctypes.byref(bitler), None, 0)
+        g32.SelectObject(mdc, bmp)
+        karisim = BF(0, 0, 255, 1)  # AC_SRC_OVER, AC_SRC_ALPHA
+        self.hazir.set()
+
+        msg = wt.MSG()
+        gorunur = False
+        faz = 0.0
+        kayma = []
+        kirp_zamani = time.time() + 3
+        kirp_bitis = 0.0
+        son = time.time()
+        while True:
+            while u32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
+                u32.TranslateMessage(ctypes.byref(msg))
+                u32.DispatchMessageW(ctypes.byref(msg))
+            simdi = time.time()
+            dt, son = min(0.2, simdi - son), simdi
+            try:
+                if self.gizle_zamani and simdi >= self.gizle_zamani:
+                    self.istenen, self.gizle_zamani = "gizli", None
+                if self.yeni_kose:
+                    ad, self.yeni_kose = self.yeni_kose, None
+                    if gorunur:
+                        kayma = self._yol(ad)
+                    else:
+                        self.kose_adi, kayma = ad, []
+                        self.xy = list(self._konum(ad))
+                ist = "gizli" if self.kapali else self.istenen
+                if ist == "gizli":
+                    if gorunur:
+                        u32.ShowWindow(hwnd, 0)
+                        gorunur = False
+                        self.boy = BOY
+                    time.sleep(0.1)
+                    continue
+
+                p = wt.POINT()
+                u32.GetCursorPos(ctypes.byref(p))
+                if gorunur and not kayma and self._yakin(self.xy, p):
+                    yer = self._kacis_yeri(p)
+                    if yer:
+                        self.kacis_sayisi += 1
+                        kayma = self._yol(yer)
+                if kayma:
+                    self.xy = list(kayma.pop(0))
+                if self.kayit is not None:
+                    self.kayit.append((round(simdi, 2), p.x, p.y, *self.xy, self.kose_adi))
+
+                faz = (faz + dt / DONEM[ist]) % 1.0
+                hedef = BUYUK if ist == "calisiyor" else BOY
+                self.boy += (hedef - self.boy) * min(1.0, dt * 6)
+                s = int(round(self.boy))
+                ax = PENCERE - s if "sag" in self.kose_adi else 0
+                ay = PENCERE - s if "alt" in self.kose_adi else 0
+
+                # göz imleci izler (ekrandaki göz merkezinden imlece doğru, en fazla 8 birim)
+                ex = self.xy[0] + ax + GOZ_MERKEZ[0] * s / 240
+                ey = self.xy[1] + ay + GOZ_MERKEZ[1] * s / 240
+                dx, dy = p.x - ex, p.y - ey
+                uz = math.hypot(dx, dy) or 1.0
+                m = 8 * min(1.0, uz / 150)
+                k = min(1.0, dt * 14)
+                self.gozbebegi[0] += (dx / uz * m - self.gozbebegi[0]) * k
+                self.gozbebegi[1] += (dy / uz * m - self.gozbebegi[1]) * k
+
+                if simdi >= kirp_zamani:
+                    kirp_bitis = simdi + 0.14
+                    kirp_zamani = simdi + random.uniform(2.5, 6.0)
+
+                img = govdeler[int(faz * KARE_SAYISI) % KARE_SAYISI].copy()
+                if simdi < kirp_bitis:
+                    img.alpha_composite(kirpik)
+                else:
+                    bx = (GOZ_MERKEZ[0] + self.gozbebegi[0] - 12) * S
+                    by = (GOZ_MERKEZ[1] + self.gozbebegi[1] - 12) * S
+                    img.alpha_composite(bebek, (int(round(bx)), int(round(by))))
+                if ist == "onay":
+                    img.alpha_composite(balon)
+                tuval = Image.new("RGBA", (PENCERE, PENCERE), (0, 0, 0, 0))
+                tuval.alpha_composite(img.resize((s, s), Image.LANCZOS), (ax, ay))
+
+                a = np.asarray(tuval, dtype=np.uint16)
+                alfa = a[..., 3]
+                bgra = np.empty((PENCERE, PENCERE, 4), np.uint8)
+                bgra[..., 0] = a[..., 2] * alfa // 255
+                bgra[..., 1] = a[..., 1] * alfa // 255
+                bgra[..., 2] = a[..., 0] * alfa // 255
+                bgra[..., 3] = alfa
+                ctypes.memmove(bitler, bgra.ctypes.data, bgra.nbytes)
+                u32.UpdateLayeredWindow(hwnd, ekran, ctypes.byref(wt.POINT(*self.xy)),
+                                        ctypes.byref(wt.SIZE(PENCERE, PENCERE)), mdc,
+                                        ctypes.byref(wt.POINT(0, 0)), 0, ctypes.byref(karisim), 2)
+                if not gorunur:
+                    u32.SetWindowPos(hwnd, H(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10)  # TOPMOST, NOSIZE|NOMOVE|NOACTIVATE
+                    u32.ShowWindow(hwnd, 4)  # SW_SHOWNOACTIVATE
+                    gorunur = True
+            except Exception as e:  # döngü asla ölmesin; hata kaydedilir
+                self.son_hata = repr(e)
+            time.sleep(max(0.0, 0.04 - (time.time() - simdi)))
 
 
 _tek = None
