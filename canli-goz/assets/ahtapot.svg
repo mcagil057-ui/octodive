@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="Canlı göz maskotu: tek gözlü, kolları dalgalanan, bir koluyla fare imleci tutan açık mavi ahtapot">
+<style>
+.ak{animation:dal 2.6s ease-in-out infinite alternate}
+.k2{animation-delay:-.5s}.k3{animation-delay:-1s}.k4{animation-delay:-1.5s}
+.k5{animation:imlec 1.8s ease-in-out infinite alternate}
+.gb{animation:bak 5s ease-in-out infinite}
+.gz{animation:kirp 4.5s infinite;transform-origin:120px 88px}
+@keyframes dal{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes imlec{0%{transform:rotate(-6deg)}100%{transform:rotate(14deg)}}
+@keyframes bak{0%,100%{transform:translate(0,0)}20%{transform:translate(6px,-3px)}45%{transform:translate(7px,4px)}70%{transform:translate(-6px,2px)}}
+@keyframes kirp{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@media (prefers-reduced-motion:reduce){.ak,.k5,.gb,.gz{animation:none}}
+</style>
+<rect x="0" y="0" width="240" height="240" rx="52" fill="#EAF5FD"/>
+<g class="ak" style="transform-origin:82px 128px"><path d="M82 128 C62 156 46 166 38 190" fill="none" stroke="#6FB8EA" stroke-width="13" stroke-linecap="round"/></g>
+<g class="ak k2" style="transform-origin:102px 138px"><path d="M102 138 C98 166 86 180 88 206" fill="none" stroke="#6FB8EA" stroke-width="13" stroke-linecap="round"/></g>
+<g class="ak k3" style="transform-origin:122px 140px"><path d="M122 140 C124 168 116 186 122 212" fill="none" stroke="#6FB8EA" stroke-width="13" stroke-linecap="round"/></g>
+<g class="ak k4" style="transform-origin:142px 138px"><path d="M142 138 C148 166 160 180 158 206" fill="none" stroke="#6FB8EA" stroke-width="13" stroke-linecap="round"/></g>
+<g class="k5" style="transform-origin:160px 128px"><path d="M160 128 C180 148 196 148 202 130" fill="none" stroke="#6FB8EA" stroke-width="13" stroke-linecap="round"/><polygon points="198,96 198,122 205,115 210,126 215,124 210,113 220,113" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="2.5" stroke-linejoin="round"/></g>
+<circle cx="120" cy="92" r="56" fill="#8CCBF3"/>
+<ellipse cx="102" cy="58" rx="14" ry="8" fill="#B5DFF8"/>
+<g class="gz"><circle cx="120" cy="88" r="25" fill="#FFFFFF"/><g class="gb"><circle cx="120" cy="88" r="12" fill="#1E3A5F"/><circle cx="124" cy="84" r="4" fill="#FFFFFF"/></g></g>
+<circle cx="88" cy="112" r="7" fill="#F7B6C6"/>
+<circle cx="152" cy="112" r="7" fill="#F7B6C6"/>
+<path d="M111 118 Q120 126 129 118" fill="none" stroke="#1E3A5F" stroke-width="3" stroke-linecap="round"/>
+</svg>

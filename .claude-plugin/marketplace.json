@@ -1,0 +1,15 @@
+{
+  "name": "hemcan",
+  "description": "hemcan projesinin Claude Code eklentileri.",
+  "owner": {
+    "name": "hemcan"
+  },
+  "plugins": [
+    {
+      "name": "canli-goz",
+      "source": "./canli-goz",
+      "description": "Claude'a Windows'ta iş yaparken ekranı görme yeteneği (Skydive benzeri).",
+      "version": "0.1.2"
+    }
+  ]
+}

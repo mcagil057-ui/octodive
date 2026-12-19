@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "canli-goz": {
+      "command": "cmd",
+      "args": ["/d", "/c", "${CLAUDE_PLUGIN_ROOT}\\scripts\\sunucu.cmd"]
+    }
+  }
+}

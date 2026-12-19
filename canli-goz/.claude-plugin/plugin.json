@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "canli-goz",
+  "version": "0.1.2",
+  "description": "Claude'a Windows'ta iş yaparken ekranı görme yeteneği: adımları uygularken ekranı sürekli izleyen refleks, yazılı ekran özeti ve iş sırasında çekilen kareler.",
+  "author": {
+    "name": "hemcan"
+  },
+  "keywords": [
+    "windows",
+    "computer-use",
+    "ekran",
+    "otomasyon"
+  ],
+  "icon": ".claude-plugin/icon.png"
+}
