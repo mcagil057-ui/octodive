@@ -6,6 +6,9 @@
 - Yerel adres: http://127.0.0.1:8765  (POST /komut gövde = komut metni; GET /durum)
   Ses, Telegram ya da kısayol aynı adrese komut gönderebilir.
 
+Sesli komut (varsayılan açık; CANLI_GOZ_SES=0 kapatır): Sağ Ctrl'e basılı tutup konuş, bırakınca
+komut bu oturuma gider, cevap Türkçe sesle okunur (dinle.py).
+
 Kullanım:
   python kalici.py baslat              sunucuyu başlat (açık kalır)
   python kalici.py "Not Defteri'ni aç" komut gönder (sunucu açıkken)
@@ -26,14 +29,16 @@ VERI = os.environ.get("CANLI_GOZ_VERI") or os.path.join(os.environ["LOCALAPPDATA
 os.makedirs(VERI, exist_ok=True)
 PY = os.path.join(VERI, "venv", "Scripts", "python.exe")
 CLAUDE = shutil.which("claude") or "claude"
-ADRES = ("127.0.0.1", 8765)
+ADRES = ("127.0.0.1", int(os.environ.get("CANLI_GOZ_PORT", "8765")))
 MODEL = os.environ.get("MODEL", "claude-opus-5-5")
 DEGISIM_HER = 6  # bu kadar komuttan sonra taze oturuma geç
 
 EK_TALIMAT = """Sen kullanıcının Windows bilgisayarını canli-goz araçlarıyla kullanan bir asistansın.
 Hızlı ol: işin tamamını mümkünse TEK `yap` çağrısında, her adıma uygun 'bekle' koyarak gönder.
 Ekranı bilmiyorsan önce bir kez ekran_durumu çağır. Gereksiz doğrulama turu yapma.
-Cevabı kısa ver: ne yaptığını tek cümleyle söyle; bir şey okuman istendiyse sonucu yaz."""
+Cevabı kısa ver: ne yaptığını tek cümleyle söyle; bir şey okuman istendiyse sonucu yaz.
+Komutlar sesle verilmiş olabilir: yazıya çevirmede küçük hatalar olabilir, anlamı çıkar.
+Cevabın sesli okunur: Markdown, liste, kod kullanma; düz ve kısa Türkçe cümle yaz."""
 
 ISINMA = "Hazırlık: ToolSearch ile canli-goz araçlarını (yap, ekran_durumu, bolge, bekle, klip) yükle. " \
          "Başka hiçbir şey yapma; yalnızca HAZIR yaz."
@@ -137,9 +142,21 @@ class Yonetici:
 
 def sunucu_baslat():
     t0 = time.time()
+    sesli = os.environ.get("CANLI_GOZ_SES", "1") != "0"
+    if sesli:  # konuşma modeli Claude ısınırken yüklensin
+        import ses
+        threading.Thread(target=ses.model, daemon=True).start()
     print("Claude açılıyor ve ısınıyor...", flush=True)
     y = Yonetici()
     print(f"Hazır ({time.time() - t0:.1f} sn). http://{ADRES[0]}:{ADRES[1]}", flush=True)
+    if sesli:
+        try:
+            import dinle
+            dinle.Dinleyici(y.komut)
+            print("Sesli komut açık: Sağ Ctrl'e basılı tutup konuş, bırakınca gider.", flush=True)
+            ses.konus("Hazırım.")
+        except Exception as ex:
+            print(f"Sesli komut açılamadı: {type(ex).__name__}: {ex}", flush=True)
 
     class H(BaseHTTPRequestHandler):
         def _yanit(self, kod, veri):

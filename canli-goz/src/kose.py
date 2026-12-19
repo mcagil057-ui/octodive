@@ -39,6 +39,10 @@ u32.PeekMessageW.argtypes = [ctypes.POINTER(wt.MSG), H, U, U, U]
 u32.TranslateMessage.argtypes = [ctypes.POINTER(wt.MSG)]
 u32.DispatchMessageW.argtypes = [ctypes.POINTER(wt.MSG)]
 u32.GetCursorPos.argtypes = [ctypes.POINTER(wt.POINT)]
+u32.FindWindowExW.restype = H
+u32.FindWindowExW.argtypes = [H, H, wt.LPCWSTR, wt.LPCWSTR]
+u32.GetWindowThreadProcessId.argtypes = [H, ctypes.POINTER(wt.DWORD)]
+u32.IsWindowVisible.argtypes = [H]
 u32.SystemParametersInfoW.argtypes = [U, U, ctypes.c_void_p, U]
 g32.CreateCompatibleDC.restype = H
 g32.CreateCompatibleDC.argtypes = [H]
@@ -57,7 +61,8 @@ KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
 KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
 R = 256  # çizim çözünürlüğü (son boyun ~2 katı; küçültünce kenarlar yumuşar)
 KARE_SAYISI = 60
-DONEM = {"calisiyor": 3.2, "onay": 6.0}  # bacakların bir salınımı (sn)
+DONEM = {"calisiyor": 3.2, "onay": 6.0, "dinliyor": 4.5, "dusunuyor": 4.0}  # bacakların bir salınımı (sn)
+YESIL = "#2FBF71"
 
 # Görev çubuğundaki "Şimdi durdur": refleks bunu görünce işi keser (el.py devralindi()).
 DURDUR = threading.Event()
@@ -159,16 +164,60 @@ def kirpik_ciz():
     return img
 
 
-def balon_ciz():
+def _balon_zemin(renk):
     img, d = _tuval()
-    d.polygon([P(186, 54), P(176, 72), P(196, 62)], fill=TURUNCU)
-    _daire(d, 204, 42, 21, TURUNCU)
+    d.polygon([P(186, 54), P(176, 72), P(196, 62)], fill=renk)
+    _daire(d, 204, 42, 21, renk)
+    return img, d
+
+
+def balon_ciz():
+    """Onay: turuncu "?" balonu."""
+    img, d = _balon_zemin(TURUNCU)
     try:
         yazi = ImageFont.truetype("segoeuib.ttf", int(30 * S))
     except Exception:
         yazi = ImageFont.load_default()
     d.text(P(204, 43), "?", fill="#FFFFFF", font=yazi, anchor="mm")
     return img
+
+
+def dinleme_balonlari(n=8):
+    """Dinliyor: yeşil balonda inip kalkan ses dalgası çubukları (n kare)."""
+    out = []
+    for i in range(n):
+        img, d = _balon_zemin(YESIL)
+        for j, x in enumerate((194, 204, 214)):
+            h = 5 + 8 * abs(math.sin(math.pi * (i / n + j * 0.33)))
+            d.rounded_rectangle([*P(x - 2.6, 42 - h), *P(x + 2.6, 42 + h)], radius=2.6 * S, fill="#FFFFFF")
+        out.append(img)
+    return out
+
+
+def dusunme_balonlari(n=8):
+    """Düşünüyor: mavi balonda sırayla parlayan üç nokta (n kare)."""
+    out = []
+    for i in range(n):
+        img, d = _balon_zemin(KOL)
+        for j, x in enumerate((194, 204, 214)):
+            parlak = int(i / n * 3) == j
+            _daire(d, x, 42, 3.6 if parlak else 2.8, "#FFFFFF" if parlak else "#DCEFFB")
+        out.append(img)
+    return out
+
+
+def baska_ahtapot_gorunur():
+    """Başka bir süreçteki köşe ahtapotu (ör. Claude işe başlayınca MCP sunucusununki) görünüyor mu?"""
+    ben = os.getpid()
+    h = None
+    while True:
+        h = u32.FindWindowExW(None, h, "Static", "Canlı göz")
+        if not h:
+            return False
+        pid = wt.DWORD()
+        u32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+        if pid.value != ben and u32.IsWindowVisible(h):
+            return True
 
 
 class BF(ctypes.Structure):
@@ -194,6 +243,7 @@ class Kose:
         self.yeni_kose = None  # menüden istenen köşe
         self.kacis_sayisi = 0
         self.son_hata = None
+        self.yol_ver = False  # True: başka süreçte ahtapot görünürken kendini gizle (sesli dinleyici)
         self.kayit = None  # hata ayıklama: liste verilirse her an (t, imleç, konum, köşe) eklenir
         self.gozbebegi = [0.0, 0.0]
         self.boy = BOY
@@ -293,6 +343,9 @@ class Kose:
         bebek = gozbebegi_ciz()
         kirpik = kirpik_ciz()
         balon = balon_ciz()
+        dinleme = dinleme_balonlari()
+        dusunme = dusunme_balonlari()
+        yol_kontrol = [0.0, False]
 
         self.xy = list(self._konum(self.kose_adi))
         stil = 0x20 | 0x08000000 | 0x80 | 0x8  # TRANSPARENT|NOACTIVATE|TOOLWINDOW|TOPMOST
@@ -338,6 +391,11 @@ class Kose:
                         self.kose_adi, kayma = ad, []
                         self.xy = list(self._konum(ad))
                 ist = "gizli" if self.kapali else self.istenen
+                if self.yol_ver and ist != "gizli":
+                    if simdi - yol_kontrol[0] > 0.3:
+                        yol_kontrol[:] = [simdi, baska_ahtapot_gorunur()]
+                    if yol_kontrol[1]:
+                        ist = "gizli"
                 if ist == "gizli":
                     if gorunur:
                         u32.ShowWindow(hwnd, 0)
@@ -362,8 +420,8 @@ class Kose:
                 if self.kayit is not None:
                     self.kayit.append((round(simdi, 2), p.x, p.y, *self.xy, self.kose_adi))
 
-                faz = (faz + dt / DONEM[ist]) % 1.0
-                hedef = BUYUK if ist == "calisiyor" else BOY
+                faz = (faz + dt / DONEM.get(ist, 3.2)) % 1.0
+                hedef = BUYUK if ist in ("calisiyor", "dinliyor") else BOY
                 self.boy += (hedef - self.boy) * min(1.0, dt * 6)
                 s = int(round(self.boy))
                 ax = PENCERE - s if "sag" in self.kose_adi else 0
@@ -392,6 +450,10 @@ class Kose:
                     img.alpha_composite(bebek, (int(round(bx)), int(round(by))))
                 if ist == "onay":
                     img.alpha_composite(balon)
+                elif ist == "dinliyor":
+                    img.alpha_composite(dinleme[int(simdi * 10) % len(dinleme)])
+                elif ist == "dusunuyor":
+                    img.alpha_composite(dusunme[int(simdi * 4) % len(dusunme)])
                 tuval = Image.new("RGBA", (TAM, TAM), (0, 0, 0, 0))
                 ahtapot = img.resize((s, s), Image.LANCZOS)
                 ox, oy = IZ + ax, IZ + ay
