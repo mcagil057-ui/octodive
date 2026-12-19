@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "octodive",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Claude'a Windows'ta iş yaparken ekranı görme yeteneği: adımları uygularken ekranı sürekli izleyen refleks, yazılı ekran özeti ve iş sırasında çekilen kareler.",
   "author": {
     "name": "hemcan"

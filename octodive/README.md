@@ -51,6 +51,11 @@ Gerekenler: Windows 10/11, 64-bit Python 3.10+, Claude Code. API anahtarı gerek
   Yeri: `OCTODIVE_KOSE` = sag-ust (varsayılan) | sol-ust | sag-alt | sol-alt | kapali.
 - Görev çubuğunda (saatin yanında) ahtapot simgesi durur: yeşil nokta = çalışıyor, turuncu = onay
   bekliyor. Sağ tık menüsü: **Şimdi durdur**, köşedeki ahtapotu aç/kapat, ahtapotun köşesi.
+- Hızlı mod (`/octodive:kalici`) açıkken ahtapot **hep ekranda** durur: boşta gözüyle imlecini izler,
+  ara sıra göz kırpar; 3 dakika klavye/fareye dokunmazsan gözlerini kapatıp uyur ("z" balonları),
+  dokununca uyanır. Boştayken kareleri seyrek çizer (işlemci ~%0,5). Görev çubuğu menüsünde
+  **Octodive'ı kapat** da vardır. Ayarlar: `OCTODIVE_HEP_GORUNSUN=0` (yalnızca iş sırasında görünsün),
+  `OCTODIVE_UYKU_SN` (uyku süresi, varsayılan 180).
   Windows simgeyi önce "^" okunun altına koyar; görev çubuğuna sürükleyerek sabitleyebilirsin.
 - Fareyi oynatırsan ya da Esc'e basarsan her şey durur.
 - Geri alınamaz adımlarda (gönder, sil, satın al) ekranda onay penceresi açılır. 60 sn içinde cevap

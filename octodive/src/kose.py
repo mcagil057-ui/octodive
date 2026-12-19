@@ -61,8 +61,46 @@ KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
 KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
 R = 256  # çizim çözünürlüğü (son boyun ~2 katı; küçültünce kenarlar yumuşar)
 KARE_SAYISI = 60
-DONEM = {"calisiyor": 3.2, "onay": 6.0, "dinliyor": 4.5, "dusunuyor": 4.0, "konusuyor": 4.0}  # bacakların bir salınımı (sn)
+DONEM = {"calisiyor": 3.2, "onay": 6.0, "dinliyor": 4.5, "dusunuyor": 4.0, "konusuyor": 4.0,
+         "bosta": 6.5, "uyuyor": 11.0}  # bacakların bir salınımı (sn)
 YESIL = "#2FBF71"
+UYKU_SN = float(os.environ.get("OCTODIVE_UYKU_SN", "180"))  # bu kadar süre klavye/fare yoksa uyur
+# Kare aralığı (sn): boştayken ve uykudayken daha seyrek çizilir, işlemciyi yormasın
+ARALIK = {"bosta": 0.07, "uyuyor": 0.15}
+
+
+VERI = os.environ.get("OCTODIVE_VERI") or os.path.join(os.environ.get("LOCALAPPDATA", "."), "octodive")
+KOSE_DOSYASI = os.path.join(VERI, "kose_yeri.txt")  # süreçler arası: ahtapot en son hangi köşede
+
+
+def kose_yaz(ad):
+    try:
+        os.makedirs(VERI, exist_ok=True)
+        with open(KOSE_DOSYASI, "w", encoding="utf-8") as f:
+            f.write(ad)
+    except Exception:
+        pass
+
+
+def kose_oku():
+    try:
+        with open(KOSE_DOSYASI, encoding="utf-8") as f:
+            ad = f.read().strip()
+        return ad if ad in KOSELER else None
+    except Exception:
+        return None
+
+
+class _LII(ctypes.Structure):
+    _fields_ = [("cbSize", wt.UINT), ("dwTime", wt.DWORD)]
+
+
+def bos_gecen_sn():
+    """Kullanıcının son klavye/fare kullanımından beri geçen süre."""
+    l = _LII(ctypes.sizeof(_LII), 0)
+    if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(l)):
+        return 0.0
+    return ((ctypes.windll.kernel32.GetTickCount() - l.dwTime) & 0xFFFFFFFF) / 1000.0
 
 # Görev çubuğundaki "Şimdi durdur": refleks bunu görünce işi keser (el.py devralindi()).
 DURDUR = threading.Event()
@@ -194,6 +232,24 @@ def dinleme_balonlari(n=8):
     return out
 
 
+def uyku_balonlari(n=12):
+    """Uyurken başın üstünden yükselip kaybolan "z" harfleri (balon yok)."""
+    try:
+        yazi = [ImageFont.truetype("segoeuib.ttf", int(sz * S)) for sz in (16, 21, 26)]
+    except Exception:
+        yazi = [ImageFont.load_default()] * 3
+    out = []
+    for i in range(n):
+        img, d = _tuval()
+        for j in range(3):
+            f = (i / n + j / 3) % 1.0  # 0 → doğar, 1 → kaybolur
+            x, y = 168 + 28 * f + 4 * math.sin(f * 6), 70 - 55 * f
+            a = int(255 * min(1, f * 4) * (1 - f))
+            d.text(P(x, y), "z", fill=(30, 58, 95, a), font=yazi[min(2, int(f * 3))], anchor="mm")
+        out.append(img)
+    return out
+
+
 def dusunme_balonlari(n=8):
     """Düşünüyor: mavi balonda sırayla parlayan üç nokta (n kare)."""
     out = []
@@ -254,6 +310,7 @@ class Kose:
         self.yeni_kose = None  # menüden istenen köşe
         self.kacis_sayisi = 0
         self.son_hata = None
+        self.varsayilan = "gizli"  # iş bitince dönülecek hâl; "bosta" = ahtapot hep ekranda
         self.agiz = None  # (başlangıç zamanı, ses zarfı 0..1 dizisi, adım sn): konuşurken ağız bununla oynar
         self.yol_ver = False  # True: başka süreçte ahtapot görünürken kendini gizle (sesli dinleyici)
         self.kayit = None  # hata ayıklama: liste verilirse her an (t, imleç, konum, köşe) eklenir
@@ -308,6 +365,7 @@ class Kose:
     def _yol(self, ad):
         """Yeni köşeye kayan konumlar (~1,5 sn; başta hızlı, sona doğru yavaş)."""
         self.kose_adi = ad
+        kose_yaz(ad)
         hx, hy = self._konum(ad)
         sx, sy = self.xy
         n = 38  # 38 adım × 40 ms
@@ -354,6 +412,7 @@ class Kose:
         govdeler = [govde_ciz(i / KARE_SAYISI) for i in range(KARE_SAYISI)]
         bebek = gozbebegi_ciz()
         kirpik = kirpik_ciz()
+        uyku = uyku_balonlari()
         balon = balon_ciz()
         dinleme = dinleme_balonlari()
         dusunme = dusunme_balonlari()
@@ -387,6 +446,7 @@ class Kose:
         kirp_zamani = time.time() + 3
         kirp_bitis = 0.0
         son = time.time()
+        ist = "gizli"
         while True:
             while u32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
                 u32.TranslateMessage(ctypes.byref(msg))
@@ -395,15 +455,18 @@ class Kose:
             dt, son = min(0.2, simdi - son), simdi
             try:
                 if self.gizle_zamani and simdi >= self.gizle_zamani:
-                    self.istenen, self.gizle_zamani = "gizli", None
+                    self.istenen, self.gizle_zamani = self.varsayilan, None
                 if self.yeni_kose:
                     ad, self.yeni_kose = self.yeni_kose, None
                     if gorunur:
                         kayma = self._yol(ad)
                     else:
                         self.kose_adi, kayma = ad, []
+                        kose_yaz(ad)
                         self.xy = list(self._konum(ad))
                 ist = "gizli" if self.kapali else self.istenen
+                if ist == "bosta" and bos_gecen_sn() > UYKU_SN:
+                    ist = "uyuyor"
                 if self.yol_ver and ist not in ("gizli", "konusuyor"):
                     if simdi - yol_kontrol[0] > 0.3:
                         yol_kontrol[:] = [simdi, baska_ahtapot_gorunur()]
@@ -416,6 +479,11 @@ class Kose:
                         self.boy = BOY
                     time.sleep(0.1)
                     continue
+                if not gorunur and not kayma:  # belirirken öbür süreçteki ahtapotun son köşesini kullan
+                    ortak = kose_oku()
+                    if ortak and ortak != self.kose_adi:
+                        self.kose_adi = ortak
+                        self.xy = list(self._konum(ortak))
 
                 p = wt.POINT()
                 u32.GetCursorPos(ctypes.byref(p))
@@ -455,7 +523,10 @@ class Kose:
                     kirp_zamani = simdi + random.uniform(2.5, 6.0)
 
                 img = govdeler[int(faz * KARE_SAYISI) % KARE_SAYISI].copy()
-                if simdi < kirp_bitis:
+                if ist == "uyuyor":
+                    img.alpha_composite(kirpik)
+                    img.alpha_composite(uyku[int(simdi * 3) % len(uyku)])
+                elif simdi < kirp_bitis:
                     img.alpha_composite(kirpik)
                 else:
                     bx = (GOZ_MERKEZ[0] + self.gozbebegi[0] - 12) * S
@@ -496,7 +567,8 @@ class Kose:
                     gorunur = True
             except Exception as e:  # döngü asla ölmesin; hata kaydedilir
                 self.son_hata = repr(e)
-            time.sleep(max(0.0, 0.04 - (time.time() - simdi)))
+            aralik = 0.04 if kayma else ARALIK.get(ist, 0.04)
+            time.sleep(max(0.0, aralik - (time.time() - simdi)))
 
 
 _tek = None

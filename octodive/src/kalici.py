@@ -13,6 +13,7 @@ Kullanım:
   python kalici.py baslat              sunucuyu başlat (açık kalır)
   python kalici.py "Not Defteri'ni aç" komut gönder (sunucu açıkken)
 """
+import ctypes
 import json
 import shutil
 import os
@@ -149,14 +150,48 @@ def sunucu_baslat():
     print("Claude açılıyor ve ısınıyor...", flush=True)
     y = Yonetici()
     print(f"Hazır ({time.time() - t0:.1f} sn). http://{ADRES[0]}:{ADRES[1]}", flush=True)
+    # Köşedeki ahtapot bu süreçte hep ekranda durur (OCTODIVE_HEP_GORUNSUN=0: yalnızca iş sırasında).
+    # Claude çalışırken MCP sunucusunun ahtapotu görünür; bu süreçteki ona yol verir.
+    aht = None
+    try:
+        import kose
+        aht = kose.kose()
+        aht.yol_ver = True
+        if os.environ.get("OCTODIVE_HEP_GORUNSUN", "1") != "0":
+            aht.varsayilan = "bosta"
+            aht.goster("bosta")
+    except Exception as ex:
+        print(f"Köşe ahtapotu açılamadı: {type(ex).__name__}: {ex}", flush=True)
+    dinleyici = None
     if sesli:
         try:
             import dinle
-            dinle.Dinleyici(y.komut)
+            dinleyici = dinle.Dinleyici(y.komut, ahtapot=aht)
             print("Sesli komut açık: Sağ Ctrl'e basılı tutup konuş, bırakınca gider.", flush=True)
             ses.konus("Hazırım.")
         except Exception as ex:
             print(f"Sesli komut açılamadı: {type(ex).__name__}: {ex}", flush=True)
+    if aht:
+        try:
+            import tepsi
+
+            def durdur():  # refleks Esc'i görünce durur (başka süreçte çalışıyor olsa da)
+                ctypes.windll.user32.keybd_event(0x1B, 0, 0, 0)
+                time.sleep(0.2)  # refleks tuşu yoklayarak görür: anlık basış kaçabilir
+                ctypes.windll.user32.keybd_event(0x1B, 0, 2, 0)
+
+            def cikis():
+                print("Octodive kapatılıyor (görev çubuğundan).", flush=True)
+                for o in (y.etkin, y.yedek):
+                    if o:
+                        threading.Thread(target=o.kapat, daemon=True).start()
+                time.sleep(1.5)
+                os._exit(0)
+
+            tepsi.Tepsi(aht, durdur=durdur, mesgul=lambda: bool(dinleyici and dinleyici.mesgul),
+                        cikis=cikis, asil=True)
+        except Exception as ex:
+            print(f"Görev çubuğu simgesi açılamadı: {type(ex).__name__}: {ex}", flush=True)
 
     class H(BaseHTTPRequestHandler):
         def _yanit(self, kod, veri):
