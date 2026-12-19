@@ -147,9 +147,8 @@ class Dinleyici:
             kayit["wav"] = yol
         if not metin:
             print("[ses] anlaşılmadı", flush=True)
-            self._aht()
-            ses.konus("Anlayamadım, bir daha söyler misin?")
             self._gunluk(kayit)
+            self._soyle("Anlayamadım, bir daha söyler misin?")
             return
         print(f'[ses] "{metin}" (yazıya çevirme {stt_sn:.1f} sn)', flush=True)
         self.mesgul = True
@@ -160,13 +159,27 @@ class Dinleyici:
             r = {"sonuc": None, "hata": f"{type(e).__name__}: {e}"}
         finally:
             self.mesgul = False
-            self._aht()
         kayit.update({"komut_sn": round(time.time() - t, 2), "sonuc": r.get("sonuc"), "hata": r.get("hata")})
         self._gunluk(kayit)
         if r.get("hata") and not r.get("sonuc"):
-            ses.konus("Bir sorun çıktı, komutu yapamadım.")
+            self._soyle("Bir sorun çıktı, komutu yapamadım.")
         else:
-            ses.konus(konusma_metni(r.get("sonuc")))
+            self._soyle(konusma_metni(r.get("sonuc")))
+
+    def _soyle(self, metin):
+        """Cevabı okur; okurken ahtapot görünür kalır ve ağzı sese göre açılıp kapanır."""
+        import winsound
+        try:
+            veri = ses.wav_yap(metin)
+            if self.ahtapot:
+                zarf, adim = ses.zarf(veri)
+                self.ahtapot.agiz = (time.time(), zarf, adim)
+                self.ahtapot.goster("konusuyor")
+            winsound.PlaySound(veri, winsound.SND_MEMORY)  # bitene kadar bekler
+        finally:
+            if self.ahtapot:
+                self.ahtapot.agiz = None
+            self._aht()
 
     @staticmethod
     def _gunluk(kayit):

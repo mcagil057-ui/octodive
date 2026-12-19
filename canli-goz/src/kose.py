@@ -61,7 +61,7 @@ KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
 KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
 R = 256  # çizim çözünürlüğü (son boyun ~2 katı; küçültünce kenarlar yumuşar)
 KARE_SAYISI = 60
-DONEM = {"calisiyor": 3.2, "onay": 6.0, "dinliyor": 4.5, "dusunuyor": 4.0}  # bacakların bir salınımı (sn)
+DONEM = {"calisiyor": 3.2, "onay": 6.0, "dinliyor": 4.5, "dusunuyor": 4.0, "konusuyor": 4.0}  # bacakların bir salınımı (sn)
 YESIL = "#2FBF71"
 
 # Görev çubuğundaki "Şimdi durdur": refleks bunu görünce işi keser (el.py devralindi()).
@@ -206,6 +206,17 @@ def dusunme_balonlari(n=8):
     return out
 
 
+def agiz_ciz(a):
+    """Konuşurken açık ağız; a: 0..1 açıklık (gülümsemenin üstüne çizilir)."""
+    img, d = _tuval()
+    h = 3 + 12 * a
+    ust, alt = 118 - h * 0.2, 118 + h * 0.8
+    d.ellipse([*P(110, ust), *P(130, alt)], fill=LACI)
+    if a > 0.35:  # dil
+        d.chord([*P(113, alt - 7 * a), *P(127, alt + 3 * a)], 180, 360, fill="#F7B6C6")
+    return img
+
+
 def baska_ahtapot_gorunur():
     """Başka bir süreçteki köşe ahtapotu (ör. Claude işe başlayınca MCP sunucusununki) görünüyor mu?"""
     ben = os.getpid()
@@ -243,6 +254,7 @@ class Kose:
         self.yeni_kose = None  # menüden istenen köşe
         self.kacis_sayisi = 0
         self.son_hata = None
+        self.agiz = None  # (başlangıç zamanı, ses zarfı 0..1 dizisi, adım sn): konuşurken ağız bununla oynar
         self.yol_ver = False  # True: başka süreçte ahtapot görünürken kendini gizle (sesli dinleyici)
         self.kayit = None  # hata ayıklama: liste verilirse her an (t, imleç, konum, köşe) eklenir
         self.gozbebegi = [0.0, 0.0]
@@ -345,6 +357,7 @@ class Kose:
         balon = balon_ciz()
         dinleme = dinleme_balonlari()
         dusunme = dusunme_balonlari()
+        agizlar = [None] + [agiz_ciz(k / 5) for k in range(1, 6)]
         yol_kontrol = [0.0, False]
 
         self.xy = list(self._konum(self.kose_adi))
@@ -391,7 +404,7 @@ class Kose:
                         self.kose_adi, kayma = ad, []
                         self.xy = list(self._konum(ad))
                 ist = "gizli" if self.kapali else self.istenen
-                if self.yol_ver and ist != "gizli":
+                if self.yol_ver and ist not in ("gizli", "konusuyor"):
                     if simdi - yol_kontrol[0] > 0.3:
                         yol_kontrol[:] = [simdi, baska_ahtapot_gorunur()]
                     if yol_kontrol[1]:
@@ -421,7 +434,7 @@ class Kose:
                     self.kayit.append((round(simdi, 2), p.x, p.y, *self.xy, self.kose_adi))
 
                 faz = (faz + dt / DONEM.get(ist, 3.2)) % 1.0
-                hedef = BUYUK if ist in ("calisiyor", "dinliyor") else BOY
+                hedef = BUYUK if ist in ("calisiyor", "dinliyor", "konusuyor") else BOY
                 self.boy += (hedef - self.boy) * min(1.0, dt * 6)
                 s = int(round(self.boy))
                 ax = PENCERE - s if "sag" in self.kose_adi else 0
@@ -454,6 +467,12 @@ class Kose:
                     img.alpha_composite(dinleme[int(simdi * 10) % len(dinleme)])
                 elif ist == "dusunuyor":
                     img.alpha_composite(dusunme[int(simdi * 4) % len(dusunme)])
+                elif ist == "konusuyor" and self.agiz:
+                    t_bas, zarf, adim = self.agiz
+                    k = int((simdi - t_bas) / adim)
+                    seviye = int(round(float(zarf[k]) * 5)) if 0 <= k < len(zarf) else 0
+                    if seviye:
+                        img.alpha_composite(agizlar[seviye])
                 tuval = Image.new("RGBA", (TAM, TAM), (0, 0, 0, 0))
                 ahtapot = img.resize((s, s), Image.LANCZOS)
                 ox, oy = IZ + ax, IZ + ay

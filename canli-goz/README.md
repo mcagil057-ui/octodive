@@ -28,7 +28,8 @@ Gerekenler: Windows 10/11, 64-bit Python 3.10+, Claude Code. API anahtarı gerek
 - Komutla: `/canli-goz:goz Hesap Makinesi'nde 125×8 hesapla`
 - Hızlı mod: `/canli-goz:kalici` — Claude'u açık tutar, komut başına ~10 sn.
 - **Sesli komut** (hızlı modla birlikte açılır): **Sağ Ctrl'e basılı tut, konuş, bırak.** Bip sesi ve
-  köşedeki ahtapotun yeşil dalga balonu dinlediğini gösterir; "…" balonu düşündüğünü. Konuşma
+  köşedeki ahtapotun yeşil dalga balonu dinlediğini gösterir; "…" balonu düşündüğünü; cevabı
+  okurken ahtapotun ağzı sese göre açılıp kapanır. Konuşma
   bilgisayarda Whisper ile yazıya çevrilir (internet ve API anahtarı gerekmez, ~3–4 sn), Claude işi
   yapar, cevabı Windows'un Türkçe sesiyle söyler. Mikrofon yalnızca tuş basılıyken açıktır; Sağ Ctrl
   başka bir tuşla birlikte basılırsa (Ctrl+C gibi) komut sayılmaz.

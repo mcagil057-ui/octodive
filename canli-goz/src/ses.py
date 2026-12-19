@@ -140,6 +140,25 @@ def _cal(veri: bytes, bekle: bool):
         threading.Thread(target=winsound.PlaySound, args=(veri, winsound.SND_MEMORY), daemon=True).start()
 
 
+def zarf(veri: bytes, adim=0.04):
+    """WAV baytlarından ağız açıklığı dizisi (0..1, her `adim` sn için bir değer)."""
+    with wave.open(io.BytesIO(veri)) as w:
+        sr, kanal, gen = w.getframerate(), w.getnchannels(), w.getsampwidth()
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16 if gen == 2 else np.int32).astype(np.float32)
+    if kanal > 1:
+        x = x.reshape(-1, kanal).mean(axis=1)
+    n = max(1, int(sr * adim))
+    k = len(x) // n
+    if k == 0:
+        return np.zeros(1), adim
+    e = np.sqrt((x[:k * n].reshape(k, n) ** 2).mean(axis=1))
+    tepe = float(np.percentile(e, 90)) or 1.0
+    e = np.clip(e / tepe, 0, 1)
+    e = np.convolve(e, [0.25, 0.5, 0.25], mode="same")  # titremesin
+    e[e < 0.12] = 0
+    return e, adim
+
+
 def konus(metin: str, bekle=False):
     """Metni Türkçe sesle okur. Varsayılan: arka planda (bekletmez)."""
     if metin:
