@@ -115,11 +115,17 @@
     <h2>Ses ve dil</h2>
     <div class="satir">
       <label class="etiket" for="dil"><b>Konuşma dili</b>
-        <span>Octodive seni bu dilde dinler ve bu dilde cevap verir.</span></label>
+        <span>Octodive seni bu dilde dinler ve bu dilde cevap verir. Listede bu bilgisayarda sesi yüklü olan diller de var.</span></label>
       <select id="dil"></select>
+    </div>
+    <div class="satir">
+      <label class="etiket" for="ses"><b>Ses</b>
+        <span>Bu bilgisayarda o dil için yüklü Windows sesleri.</span></label>
+      <select id="ses"></select>
       <button class="dugme" id="dene" type="button">Dinle</button>
     </div>
     <p class="not uyari gizli" id="ses_yok"></p>
+    <p class="not bilgi gizli" id="ek_dil"></p>
     <div class="satir">
       <label class="etiket" for="sesli_komut"><b>Sesli komut</b>
         <span><kbd>Sağ Ctrl</kbd> tuşuna basılı tutup konuşarak komut verirsin.</span></label>
@@ -170,20 +176,46 @@ function goster(a) {
   $("boy").value = a.boy; $("boy_d").textContent = a.boy + " px";
   document.querySelectorAll(".ekran button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kose === a.kose));
   $("dil").value = a.dil;
-  sesDurumu();
+  sesDurumu(a.ses);
 }
 
-function sesDurumu() {
+function sesDurumu(seciliSes) {
   const d = diller.find((x) => x.kod === $("dil").value);
-  const uyari = $("ses_yok");
-  if (d && !d.ses) {
+  const uyari = $("ses_yok"), ek = $("ek_dil"), sec = $("ses");
+  sec.innerHTML = "";
+  const sesler = d ? d.sesler : [];
+  if (sesler.length) {
+    const oto = document.createElement("option");
+    oto.value = "";
+    oto.textContent = "Otomatik (" + sesler[0].kisa + ")";
+    sec.appendChild(oto);
+    for (const s of sesler) {
+      const o = document.createElement("option");
+      o.value = s.ad;
+      o.textContent = s.kisa + " · " + s.bolge;
+      sec.appendChild(o);
+    }
+    sec.value = sesler.some((s) => s.ad === seciliSes) ? seciliSes : "";
+  } else {
+    const o = document.createElement("option");
+    o.textContent = "Yüklü ses yok";
+    sec.appendChild(o);
+  }
+  sec.disabled = !sesler.length;
+  $("dene").disabled = !sesler.length;
+  if (d && !sesler.length) {
     uyari.textContent = d.ad + " için bu bilgisayarda Windows sesi yüklü değil: Octodive bu dilde dinler ve yazar ama sesli okuyamaz. " +
-      "Eklemek için Windows Ayarlar → Zaman ve dil → Konuşma → Ses ekle.";
+      "Eklemek için Windows Ayarlar → Zaman ve dil → Konuşma → Ses ekle; sonra bu sayfayı yenile.";
     uyari.classList.remove("gizli");
-    $("dene").disabled = true;
   } else {
     uyari.classList.add("gizli");
-    $("dene").disabled = false;
+  }
+  if (d && !d.hazir) {
+    ek.textContent = d.ad + " bu bilgisayardaki sesten eklendi. Octodive bu dilde dinler ve Claude bu dilde cevap verir; " +
+      "\"Hazırım\", \"Anlayamadım\" gibi kısa sabit cümleler İngilizce kalır.";
+    ek.classList.remove("gizli");
+  } else {
+    ek.classList.add("gizli");
   }
 }
 
@@ -206,7 +238,7 @@ async function yukle() {
     for (const d of diller) {
       const o = document.createElement("option");
       o.value = d.kod;
-      o.textContent = d.ad + (d.ses ? "" : " (ses yok)");
+      o.textContent = d.ad + (d.sesler.length ? "" : " (ses yok)");
       $("dil").appendChild(o);
     }
     goster(r.ayarlar);
@@ -223,16 +255,17 @@ $("uyku_dk").addEventListener("change", (e) => kaydet({ uyku_dk: Number(e.target
 $("boy").addEventListener("input", (e) => { $("boy_d").textContent = e.target.value + " px"; });
 $("boy").addEventListener("change", (e) => kaydet({ boy: Number(e.target.value) }));
 document.querySelectorAll(".ekran button").forEach((b) => b.addEventListener("click", () => kaydet({ kose: b.dataset.kose })));
-$("dil").addEventListener("change", (e) => { sesDurumu(); kaydet({ dil: e.target.value }); });
+$("dil").addEventListener("change", (e) => { sesDurumu(""); kaydet({ dil: e.target.value, ses: "" }); });
+$("ses").addEventListener("change", (e) => kaydet({ ses: e.target.value }));
 $("dene").addEventListener("click", async () => {
   $("dene").disabled = true;
   try {
-    const r = await istek("/dene", { dil: $("dil").value });
+    const r = await istek("/dene", { dil: $("dil").value, ses: $("ses").value });
     durum(r.tamam ? "Ses: " + r.ses : r.hata, r.tamam ? "tamam" : "hata");
   } catch (e) {
     durum("Çalınamadı", "hata");
   }
-  setTimeout(sesDurumu, 1200);
+  setTimeout(() => { $("dene").disabled = $("ses").disabled; }, 1200);
 });
 
 yukle();

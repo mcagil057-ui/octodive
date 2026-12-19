@@ -110,7 +110,7 @@ def yaziya_cevir(ses: np.ndarray):
     n += n % 2
     p = np.zeros((f.shape[0], n), np.float32)
     p[:, :min(n, f.shape[1])] = f[:, :n]
-    istem = [tok.sot_prev] + tok.encode(" " + ipucu) + list(tok.sot_sequence) + [tok.no_timestamps]
+    istem = ([tok.sot_prev] + tok.encode(" " + ipucu) if ipucu else []) + list(tok.sot_sequence) + [tok.no_timestamps]
     # max_length istemi (ipucu) de sayar: üstüne sesin süresine göre pay ekle (tekrar döngüsünü de sınırlar)
     uz = min(440, len(istem) + int(len(ses) / ORNEK * 10) + 20)
     r = m.model.generate(ctranslate2.StorageView.from_array(p[None]), [istem], beam_size=1,
@@ -147,10 +147,14 @@ def sesler():
 
 
 def ses_sec(dil=None):
-    """Seçili dil için yüklü ses (yoksa None)."""
-    dil = (dil or ayarlar.al("dil")).lower()
-    adaylar = [s for s in sesler() if s["dil"].lower().split("-")[0] == dil]
+    """Seçili dil için yüklü ses (yoksa None). Ayarlarda o dilden bir ses seçilmişse o."""
+    a = ayarlar.hepsi()
+    dil = (dil or a["dil"]).lower()
+    adaylar = [s for s in sesler() if ayarlar.whisper_kodu(s["dil"]) == dil]
     adaylar.sort(key=lambda s: s["tur"] != "onecore")  # OneCore sesleri daha doğal
+    for s in adaylar:
+        if s["ad"] == a["ses"]:
+            return s
     return adaylar[0] if adaylar else None
 
 

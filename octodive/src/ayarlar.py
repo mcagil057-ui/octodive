@@ -3,6 +3,7 @@
 Değişiklik dosyaya yazılır; açık süreçler (sesli sunucu, MCP sunucuları) dosyanın değiştiğini
 en geç ~1 sn içinde görür. Dosya yoksa ortam değişkenleri (OCTODIVE_*) ya da varsayılanlar geçer.
 """
+import ctypes
 import json
 import os
 import threading
@@ -41,6 +42,43 @@ DILLER = {
 
 KOSELER = ("sag-ust", "sol-ust", "sag-alt", "sol-alt")
 
+# Whisper'ın dinleyebildiği diller: bilgisayarda bu dillerden birinde ses yüklüyse o dil de seçilebilir
+WHISPER_DILLERI = set(
+    "af am ar as az ba be bg bn bo br bs ca cs cy da de el en es et eu fa fi fo fr gl gu ha haw he hi hr ht hu "
+    "hy id is it ja jw ka kk km kn ko la lb ln lo lt lv mg mi mk ml mn mr ms mt my ne nl nn no oc pa pl ps pt ro "
+    "ru sa sd si sk sl sn so sq sr su sv sw ta te tg th tk tl tr tt uk ur uz vi yi yo zh yue".split())
+# Windows dil kodu → Whisper kodu (farklı olanlar)
+WIN_WHISPER = {"nb": "no", "iw": "he", "fil": "tl", "jv": "jw"}
+
+
+def whisper_kodu(windows_dili):
+    """'nb-NO' → 'no', 'zh-CN' → 'zh'; Whisper desteklemiyorsa None."""
+    k = (windows_dili or "").lower().split("-")[0]
+    k = WIN_WHISPER.get(k, k)
+    return k if k in WHISPER_DILLERI else None
+
+
+def _yerel_ad(kod, tur):
+    b = ctypes.create_unicode_buffer(85)
+    try:
+        if ctypes.windll.kernel32.GetLocaleInfoEx(kod, tur, b, 85):
+            return b.value
+    except Exception:
+        pass
+    return None
+
+
+def dil_bilgisi(kod):
+    """Bir dilin metinleri. Listede olmayan diller (ör. Japonca) için ad Windows'tan,
+    sabit cümleler İngilizceden alınır; Claude'un cevabı yine o dilde olur."""
+    if kod in DILLER:
+        return dict(DILLER[kod], kod=kod)
+    win = {"no": "nb", "jw": "jv", "tl": "fil"}.get(kod, kod)
+    yerel = _yerel_ad(win, 0x04) or kod  # LOCALE_SNATIVELANGUAGENAME
+    ingilizce = _yerel_ad(win, 0x1001) or kod  # LOCALE_SENGLISHLANGUAGENAME
+    d = dict(DILLER["en"], ad=yerel[:1].upper() + yerel[1:], claude=ingilizce, ipucu="", kod=kod)
+    return d
+
 
 def _varsayilan():
     e = os.environ.get
@@ -52,6 +90,7 @@ def _varsayilan():
         "dil": e("OCTODIVE_DIL", "tr"),
         "sesli_komut": e("OCTODIVE_SES", "1") != "0",
         "sesli_cevap": True,
+        "ses": "",  # Windows sesinin adı; boş = o dil için otomatik seç
     }
 
 
@@ -77,7 +116,7 @@ def _temizle(d):
     out["boy"] = min(220, max(70, out["boy"]))
     if out["kose"] not in KOSELER:
         out["kose"] = v["kose"]
-    if out["dil"] not in DILLER:
+    if out["dil"] not in DILLER and out["dil"] not in WHISPER_DILLERI:
         out["dil"] = "tr"
     return out
 
@@ -130,5 +169,4 @@ def kaydet(yeni):
 
 def dil():
     """Seçili dilin metinleri (+ "kod")."""
-    k = al("dil")
-    return dict(DILLER[k], kod=k)
+    return dil_bilgisi(al("dil"))

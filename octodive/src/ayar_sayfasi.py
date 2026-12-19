@@ -42,12 +42,22 @@ def kisa_ad(ad):
 
 
 def _veri():
+    """Diller: hazır 8 dil + bilgisayarda sesi yüklü (ve Whisper'ın anladığı) diğer diller; her dilin sesleri."""
     sesler = _sesler()
+    gruplar = {}
+    for s in sesler:
+        k = ayarlar.whisper_kodu(s["dil"])
+        if k:
+            gruplar.setdefault(k, []).append(s)
+    kodlar = list(ayarlar.DILLER) + sorted(k for k in gruplar if k not in ayarlar.DILLER)
+    secili = ayarlar.al("dil")
+    if secili not in kodlar:
+        kodlar.append(secili)
     diller = []
-    for kod, d in ayarlar.DILLER.items():
-        uyan = [s for s in sesler if s["dil"].lower().split("-")[0] == kod]
-        uyan.sort(key=lambda s: s["tur"] != "onecore")
-        diller.append({"kod": kod, "ad": d["ad"], "ses": kisa_ad(uyan[0]["ad"]) if uyan else None})
+    for kod in kodlar:
+        uyan = sorted(gruplar.get(kod, []), key=lambda s: s["tur"] != "onecore")
+        diller.append({"kod": kod, "ad": ayarlar.dil_bilgisi(kod)["ad"], "hazir": kod in ayarlar.DILLER,
+                       "sesler": [{"ad": s["ad"], "kisa": kisa_ad(s["ad"]), "bolge": s["dil"]} for s in uyan]})
     return {"ayarlar": ayarlar.hepsi(), "diller": diller}
 
 
@@ -104,9 +114,12 @@ class _Isleyici(BaseHTTPRequestHandler):
                 import ses
                 kod = istek.get("dil") or ayarlar.al("dil")
                 s = ses.ses_sec(kod)
+                if istek.get("ses"):
+                    s = next((x for x in ses.sesler() if x["ad"] == istek["ses"]), s)
                 if not s:
                     return self._gonder(200, {"tamam": False, "hata": "Bu dil için Windows sesi yüklü değil."})
-                metin = ayarlar.DILLER.get(kod, ayarlar.DILLER["tr"])["hazir"]
+                bilgi = ayarlar.dil_bilgisi(kod)
+                metin = bilgi["hazir"] if bilgi["kod"] in ayarlar.DILLER else bilgi["ad"]  # listede yoksa dilin kendi adı
                 veri = (ses._onecore if s["tur"] == "onecore" else ses._sapi)(metin, s["ad"])
                 ses._cal(veri, False)
                 return self._gonder(200, {"tamam": True, "ses": kisa_ad(s["ad"])})

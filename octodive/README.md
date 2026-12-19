@@ -62,7 +62,10 @@ bir sayfa açılır (yalnızca 127.0.0.1); değişiklikler hemen kaydedilir ve a
 - **Hep ekranda dursun** (aç/kapa), **uyuma süresi**, **köşe**, **boyut** (yeniden başlatınca).
 - **Konuşma dili:** Türkçe, English, Deutsch, Français, Español, Italiano, Русский, العربية. Octodive seni o
   dilde dinler ve o dilde cevap verir. Sesli okuma için o dilin Windows sesi yüklü olmalı (sayfa söyler;
-  Windows Ayarlar → Zaman ve dil → Konuşma → Ses ekle). **Dinle** düğmesi örnek okur.
+  Windows Ayarlar → Zaman ve dil → Konuşma → Ses ekle). Bilgisayarda bu 8 dil dışında bir dilin sesi
+  yüklüyse (ör. Japonca, Portekizce) o dil de listeye kendiliğinden eklenir.
+- **Ses:** o dil için yüklü Windows seslerinden birini seç (ör. İngilizcede Zira ya da David) ya da
+  "Otomatik" bırak. **Dinle** düğmesi seçili sesle örnek okur.
 - **Sesli komut** ve **sesli cevap** aç/kapa.
 
 Ayarlar `%LOCALAPPDATA%\octodive\ayarlar.json` dosyasında durur.
