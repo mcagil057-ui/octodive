@@ -6,7 +6,7 @@
   Claude'a giden karelerde de görünmez.
 - Gözü imleci izler; imleç yaklaşınca başka köşeye kaçar; iş yaparken biraz büyür.
 - Durumlar: "calisiyor", "onay" (başının yanında turuncu "?" balonu), "gizli".
-Ortam değişkenleri: CANLI_GOZ_KOSE = sag-alt|sol-alt|sag-ust|sol-ust|kapali, CANLI_GOZ_KOSE_BOY = piksel (110).
+Ortam değişkenleri: CANLI_GOZ_KOSE = sag-ust (varsayılan)|sol-ust|sag-alt|sol-alt|kapali, CANLI_GOZ_KOSE_BOY = piksel (110).
 """
 import ctypes
 import ctypes.wintypes as wt
@@ -50,7 +50,9 @@ g32.SelectObject.argtypes = [H, H]
 BOY = int(os.environ.get("CANLI_GOZ_KOSE_BOY", "110"))  # onay beklerken / ilk görünüşte
 BUYUK = round(BOY * 1.17)  # iş yaparken biraz büyür
 PENCERE = BUYUK + 8
-KOSE = os.environ.get("CANLI_GOZ_KOSE", "sag-alt")
+IZ = 48  # pencerenin her yanında hız efekti (çizgiler, gölge izleri) için boş pay
+TAM = PENCERE + 2 * IZ
+KOSE = os.environ.get("CANLI_GOZ_KOSE", "sag-ust")
 KOSELER = ("sag-alt", "sol-alt", "sag-ust", "sol-ust")
 KACMA_PAYI = 60  # imleç ahtapota bu kadar piksel yaklaşınca kaçar
 R = 256  # çizim çözünürlüğü (son boyun ~2 katı; küçültünce kenarlar yumuşar)
@@ -188,7 +190,7 @@ class Kose:
         self.hwnd = None
         self.yakalama_disi = False
         self.kapali = KOSE == "kapali"  # görev çubuğundan açılıp kapatılabilir
-        self.kose_adi = KOSE if KOSE in KOSELER else "sag-alt"
+        self.kose_adi = KOSE if KOSE in KOSELER else "sag-ust"
         self.yeni_kose = None  # menüden istenen köşe
         self.kacis_sayisi = 0
         self.son_hata = None
@@ -216,7 +218,7 @@ class Kose:
     @staticmethod
     def _konum(kose_adi=None):
         """Pencerenin sol üst köşesi (çalışma alanı = görev çubuğu hariç)."""
-        kose_adi = kose_adi or (KOSE if KOSE in KOSELER else "sag-alt")
+        kose_adi = kose_adi or (KOSE if KOSE in KOSELER else "sag-ust")
         r = wt.RECT()
         u32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA
         bosluk = 10
@@ -242,13 +244,42 @@ class Kose:
         return None
 
     def _yol(self, ad):
-        """Yeni köşeye yavaşlayarak kayan konumlar (~0,9 sn; başta hızlı, sona doğru yavaş)."""
+        """Yeni köşeye kayan konumlar (~1,5 sn; başta hızlı, sona doğru yavaş)."""
         self.kose_adi = ad
         hx, hy = self._konum(ad)
         sx, sy = self.xy
-        n = 22  # 22 adım × 40 ms
+        n = 38  # 38 adım × 40 ms
         return [(round(sx + (hx - sx) * (1 - (1 - k / n) ** 3)), round(sy + (hy - sy) * (1 - (1 - k / n) ** 3)))
                 for k in range(1, n + 1)]
+
+    @staticmethod
+    def _hiz_efekti(tuval, ahtapot, ox, oy, s, hiz):
+        """Kaçarken: arkada hız çizgileri ve sönen gölge izleri, gidiş yönüne eğilme.
+        Etki hızla orantılı: kalkışta en güçlü, varınca kaybolur. Eğilmiş ahtapotu döndürür."""
+        vx, vy = hiz
+        sp = math.hypot(vx, vy)
+        if sp < 2:
+            return ahtapot
+        f = min(1.0, sp / 25)
+        ux, uy = vx / sp, vy / sp
+        if abs(ux) > 0.3:  # yatay giderken öne eğil
+            ahtapot = ahtapot.rotate(-10 * f * ux, resample=Image.BICUBIC)
+        cx, cy = ox + s / 2, oy + s / 2
+        katman = Image.new("RGBA", tuval.size, (0, 0, 0, 0))
+        dr = ImageDraw.Draw(katman)
+        for o, boy in ((-0.24, 0.6), (0.0, 0.95), (0.24, 0.7)):
+            px, py = -uy * o * s, ux * o * s
+            bas = (cx - ux * s * 0.40 + px, cy - uy * s * 0.40 + py)
+            L = IZ * f * boy + s * 0.15
+            dr.line([bas, (bas[0] - ux * L, bas[1] - uy * L)], fill=(111, 184, 234, int(200 * f)), width=4)
+        tuval.alpha_composite(katman)
+        alfa = ahtapot.split()[3]
+        for k, a in ((3, 0.10), (2, 0.18), (1, 0.30)):
+            iz = ahtapot.copy()
+            iz.putalpha(alfa.point(lambda v, a=a: int(v * a * f)))
+            uz = IZ * 0.8 * f * k / 3
+            tuval.alpha_composite(iz, (max(0, int(ox - ux * uz)), max(0, int(oy - uy * uz))))
+        return ahtapot
 
     # --- köşe iş parçacığı ---
     def _calis(self):
@@ -265,7 +296,7 @@ class Kose:
 
         self.xy = list(self._konum(self.kose_adi))
         stil = 0x20 | 0x08000000 | 0x80 | 0x8  # TRANSPARENT|NOACTIVATE|TOOLWINDOW|TOPMOST
-        hwnd = u32.CreateWindowExW(stil, "STATIC", "Canlı göz", 0x80000000, *self.xy, PENCERE, PENCERE,
+        hwnd = u32.CreateWindowExW(stil, "STATIC", "Canlı göz", 0x80000000, self.xy[0] - IZ, self.xy[1] - IZ, TAM, TAM,
                                    None, None, None, None)
         self.hwnd = hwnd
         # Sıra önemli: WDA_EXCLUDEFROMCAPTURE, WS_EX_LAYERED eklenmeden ÖNCE verilmeli (sonra hata 8 döner).
@@ -275,7 +306,7 @@ class Kose:
         u32.SetWindowLongPtrW(hwnd, -20, stil | 0x80000)  # + WS_EX_LAYERED
         ekran = u32.GetDC(None)
         mdc = g32.CreateCompatibleDC(ekran)
-        bih = BIH(ctypes.sizeof(BIH) - 4, PENCERE, -PENCERE, 1, 32, 0, 0, 0, 0, 0, 0, 0)
+        bih = BIH(ctypes.sizeof(BIH) - 4, TAM, -TAM, 1, 32, 0, 0, 0, 0, 0, 0, 0)
         bitler = ctypes.c_void_p()
         bmp = g32.CreateDIBSection(ekran, ctypes.byref(bih), 0, ctypes.byref(bitler), None, 0)
         g32.SelectObject(mdc, bmp)
@@ -286,6 +317,7 @@ class Kose:
         gorunur = False
         faz = 0.0
         kayma = []
+        hiz = (0.0, 0.0)
         kirp_zamani = time.time() + 3
         kirp_bitis = 0.0
         son = time.time()
@@ -322,7 +354,11 @@ class Kose:
                         self.kacis_sayisi += 1
                         kayma = self._yol(yer)
                 if kayma:
+                    eski = self.xy
                     self.xy = list(kayma.pop(0))
+                    hiz = (self.xy[0] - eski[0], self.xy[1] - eski[1])
+                else:
+                    hiz = (hiz[0] * 0.5, hiz[1] * 0.5)
                 if self.kayit is not None:
                     self.kayit.append((round(simdi, 2), p.x, p.y, *self.xy, self.kose_adi))
 
@@ -356,19 +392,22 @@ class Kose:
                     img.alpha_composite(bebek, (int(round(bx)), int(round(by))))
                 if ist == "onay":
                     img.alpha_composite(balon)
-                tuval = Image.new("RGBA", (PENCERE, PENCERE), (0, 0, 0, 0))
-                tuval.alpha_composite(img.resize((s, s), Image.LANCZOS), (ax, ay))
+                tuval = Image.new("RGBA", (TAM, TAM), (0, 0, 0, 0))
+                ahtapot = img.resize((s, s), Image.LANCZOS)
+                ox, oy = IZ + ax, IZ + ay
+                ahtapot = self._hiz_efekti(tuval, ahtapot, ox, oy, s, hiz)
+                tuval.alpha_composite(ahtapot, (ox, oy))
 
                 a = np.asarray(tuval, dtype=np.uint16)
                 alfa = a[..., 3]
-                bgra = np.empty((PENCERE, PENCERE, 4), np.uint8)
+                bgra = np.empty((TAM, TAM, 4), np.uint8)
                 bgra[..., 0] = a[..., 2] * alfa // 255
                 bgra[..., 1] = a[..., 1] * alfa // 255
                 bgra[..., 2] = a[..., 0] * alfa // 255
                 bgra[..., 3] = alfa
                 ctypes.memmove(bitler, bgra.ctypes.data, bgra.nbytes)
-                u32.UpdateLayeredWindow(hwnd, ekran, ctypes.byref(wt.POINT(*self.xy)),
-                                        ctypes.byref(wt.SIZE(PENCERE, PENCERE)), mdc,
+                u32.UpdateLayeredWindow(hwnd, ekran, ctypes.byref(wt.POINT(self.xy[0] - IZ, self.xy[1] - IZ)),
+                                        ctypes.byref(wt.SIZE(TAM, TAM)), mdc,
                                         ctypes.byref(wt.POINT(0, 0)), 0, ctypes.byref(karisim), 2)
                 if not gorunur:
                     u32.SetWindowPos(hwnd, H(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10)  # TOPMOST, NOSIZE|NOMOVE|NOACTIVATE

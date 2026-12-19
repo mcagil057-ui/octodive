@@ -38,11 +38,11 @@ Gerekenler: Windows 10/11, 64-bit Python 3.10+, Claude Code. API anahtarı gerek
 | `bolge` | Bir bölgeyi tam çözünürlükte gösterir ve yazısını okur |
 
 ## Güvenlik
-- Canlı göz bilgisayarını kullanırken ekranın sağ alt köşesinde ahtapot belirir; iş yaparken biraz
+- Canlı göz bilgisayarını kullanırken ekranın sağ üst köşesinde ahtapot belirir; iş yaparken biraz
   büyür, gözüyle imlecini izler. Onay beklerken başının yanında turuncu "?" balonu çıkar.
   Odak çalmaz, tıklamalar içinden geçer, Claude'a giden karelerde görünmez.
-  İmleci ahtapota yaklaştırırsan yolundan çekilip başka köşeye kaçar.
-  Yeri: `CANLI_GOZ_KOSE` = sag-alt | sol-alt | sag-ust | sol-ust | kapali.
+  İmleci ahtapota yaklaştırırsan yolundan çekilip hız izleri bırakarak başka köşeye kaçar.
+  Yeri: `CANLI_GOZ_KOSE` = sag-ust (varsayılan) | sol-ust | sag-alt | sol-alt | kapali.
 - Görev çubuğunda (saatin yanında) ahtapot simgesi durur: yeşil nokta = çalışıyor, turuncu = onay
   bekliyor. Sağ tık menüsü: **Şimdi durdur**, köşedeki ahtapotu aç/kapat, ahtapotun köşesi.
   Windows simgeyi önce "^" okunun altına koyar; görev çubuğuna sürükleyerek sabitleyebilirsin.
