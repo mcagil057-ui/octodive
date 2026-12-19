@@ -9,7 +9,7 @@
       "name": "octodive",
       "source": "./octodive",
       "description": "Claude'a Windows'ta iş yaparken ekranı görme yeteneği (Skydive benzeri).",
-      "version": "0.3.0"
+      "version": "0.3.1"
     }
   ]
 }

@@ -93,7 +93,12 @@ def _durum(goruntu, ogeler):
     with goz.cv:
         son_olay = list(goz.olaylar)[-5:]
         sakin_sn = time.time() - goz.son_degisim_t
-    satir.append(f"Ekran {sakin_sn:.1f} sn'dir durgun." if sakin_sn > 0.3 else "Ekran şu an değişiyor.")
+    if sakin_sn <= 0.3:
+        satir.append("Ekran şu an değişiyor.")
+    elif goz.son_degisim_t <= getattr(goz, "baslama_t", 0):
+        satir.append(f"Ekran izleme başladığından beri ({sakin_sn:.1f} sn) değişmedi.")
+    else:
+        satir.append(f"Ekran {sakin_sn:.1f} sn'dir durgun.")
     satir.append("Son olaylar:\n" + _olaylar_metni(son_olay, time.time()))
     if ogeler:
         ls = _el.ogeler()

@@ -75,6 +75,11 @@ class Goz:
         if self.calisiyor:
             return
         self.calisiyor = True
+        # Başlamadan önceki ekranı bilmiyoruz: durgunluk izleme başladığı andan sayılır
+        # (yoksa ilk değişime kadar süre 1970'ten sayılıyordu: "1797687818 sn'dir durgun").
+        self.baslama_t = time.time()
+        if not self.son_degisim_t:
+            self.son_degisim_t = self.baslama_t
         threading.Thread(target=self._dongu, daemon=True, name="goz").start()
         threading.Thread(target=self._odak_dongu, daemon=True, name="odak").start()
 
